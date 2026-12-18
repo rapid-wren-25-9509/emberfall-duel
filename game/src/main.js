@@ -1,5 +1,5 @@
 // EMBERFALL DUEL — game state, duel flow, input, animation loop, staged shots.
-// v3 overhaul: full-bleed table, rival centre-top, giant arena + hand cards.
+// v4 final overhaul: festival-night stage, rival mask left, readable cards.
 'use strict';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -66,18 +66,18 @@ function startDuel(keepOil = false) {
   AudioSys.deal();
 }
 function handPos(i, n) {
-  const spacing = 178;
+  const spacing = 158;
   const x = 640 + (i - (n - 1) / 2) * spacing;
-  const lift = G.hoverCard === i && G.phase === 'await' ? 36 : 0;
-  const arc = Math.abs(i - (n - 1) / 2) * 7;
-  return { x, y: 606 + arc - lift, rot: (i - (n - 1) / 2) * 0.045 };
+  const lift = G.hoverCard === i && G.phase === 'await' ? 34 : 0;
+  const arc = Math.abs(i - (n - 1) / 2) * 6;
+  return { x, y: 638 + arc - lift, rot: (i - (n - 1) / 2) * 0.04 };
 }
-// Rival hand backs fanned behind/above the centre-top portrait.
+// Rival hand backs fanned centre-top, fully visible against the night sky.
 function backPos(i, n) {
   return {
-    x: 640 + (i - (n - 1) / 2) * 138,
-    y: 100 + Math.abs(i - (n - 1) / 2) * 13,
-    rot: (i - (n - 1) / 2) * 0.10,
+    x: 640 + (i - (n - 1) / 2) * 105,
+    y: 168 + Math.abs(i - (n - 1) / 2) * 10,
+    rot: (i - (n - 1) / 2) * 0.09,
   };
 }
 function playPlayerCard(i) {
@@ -193,10 +193,10 @@ function nextDuel() {
   } else G.rivalIdx = Math.floor(rng() * 8);
   startDuel();
 }
-// ---------- drawing the duel: full-bleed table, no side panels ----------
+// ---------- drawing the duel: festival stage, rival mask left ----------
 function drawDuel(t) {
-  drawTavern(ctx, t);
-  // rival hand backs fanned behind/above the portrait (faces while peeked)
+  drawFestival(ctx, t);
+  // rival hand backs fanned centre-top (faces while peeked)
   const rn = G.rivalHand.length;
   for (let i = 0; i < rn; i++) {
     const bp = backPos(i, rn);
@@ -204,34 +204,34 @@ function drawDuel(t) {
       { rot: bp.rot, trump: G.rivalHand[i].kind === 'suit' && G.rivalHand[i].suit === G.trump });
     else drawCardBack(ctx, bp.x, bp.y, BACK_W, BACK_H, bp.rot);
   }
-  // rival LARGE centre-top, facing the player across the table
-  drawPortrait(ctx, G.rival, 640, 142, 88, G.rivalMood, t);
-  if (G.peekT > 0) textShadow(ctx, '👁 PEEKED!', 640, 244, 19, '#d6f0ff');
-  // glowing trick arena on the felt
+  if (G.peekT > 0) textShadow(ctx, '👁 PEEKED!', 640, 248, 19, '#a5e0ff');
+  // rival festival-mask character HUGE at stage left, facing the player
+  drawPortrait(ctx, G.rival, 222, 168, 104, G.rivalMood, t);
+  // glowing trick arena on the round stage
   const ag = ctx.createRadialGradient(640, ARENA_Y, 30, 640, ARENA_Y, 330);
   ag.addColorStop(0, 'rgba(255,232,165,0.55)');
-  ag.addColorStop(0.7, 'rgba(255,190,90,0.22)');
-  ag.addColorStop(1, 'rgba(255,190,90,0)');
+  ag.addColorStop(0.7, 'rgba(255,92,168,0.22)');
+  ag.addColorStop(1, 'rgba(255,92,168,0)');
   ctx.fillStyle = ag;
-  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 330, 205, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 330, 195, 0, 0, Math.PI * 2); ctx.fill();
   ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
-  ctx.strokeStyle = 'rgba(255,217,77,0.9)';
-  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 292, 176, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,217,77,0.95)';
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 292, 168, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 274, 162, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 274, 155, 0, 0, Math.PI * 2); ctx.stroke();
   // suit watermarks riding the arena rim
   SUITS.forEach((s, i) => {
     const a = i * Math.PI / 2 + Math.PI / 4 + t * 0.04;
-    ctx.globalAlpha = 0.55;
-    drawSuitShape(ctx, s.shape, 640 + Math.cos(a) * 292, ARENA_Y + Math.sin(a) * 176, 18, s.light);
+    ctx.globalAlpha = 0.65;
+    drawSuitShape(ctx, s.shape, 640 + Math.cos(a) * 292, ARENA_Y + Math.sin(a) * 168, 18, s.light);
     ctx.globalAlpha = 1;
   });
   // arena slots for the two GIANT played cards
   for (const x of [ARENA_PX, ARENA_RX]) {
     rr(ctx, x - ARENA_W / 2, ARENA_Y - ARENA_H / 2, ARENA_W, ARENA_H, 16);
-    ctx.fillStyle = 'rgba(0,60,45,0.35)'; ctx.fill();
-    ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeStyle = 'rgba(255,243,176,0.85)'; ctx.stroke();
+    ctx.fillStyle = 'rgba(24,8,64,0.45)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeStyle = 'rgba(255,243,176,0.9)'; ctx.stroke();
     ctx.setLineDash([]);
   }
   const flying = new Set(G.flyers.map(f => f.card));
@@ -246,7 +246,7 @@ function drawDuel(t) {
   ctx.save(); ctx.translate(640, ARENA_Y); ctx.scale(vsPulse, vsPulse);
   ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2);
   const vg = ctx.createRadialGradient(-11, -13, 4, 0, 0, 42);
-  vg.addColorStop(0, '#ff7a1f'); vg.addColorStop(1, '#a82e04');
+  vg.addColorStop(0, '#ff5ca8'); vg.addColorStop(1, '#ad1457');
   ctx.fillStyle = vg; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
   textShadow(ctx, 'VS', 0, 1, 33, '#ffffff');
@@ -260,11 +260,11 @@ function drawDuel(t) {
       trump: card.kind === 'suit' && card.suit === G.trump,
       dim: G.phase !== 'await',
     });
-    // keyboard slot number, clear of the bottom plates
-    ctx.beginPath(); ctx.arc(p.x - CARD_W / 2 + 17, p.y - CARD_H / 2 + 42, 13, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(64,32,8,0.92)'; ctx.fill();
+    // keyboard slot number on the card's left edge, clear of the numeral
+    ctx.beginPath(); ctx.arc(p.x - CARD_W / 2 + 4, p.y + 6, 13, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(24,8,64,0.94)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-    text(ctx, String(i + 1), p.x - CARD_W / 2 + 17, p.y - CARD_H / 2 + 42.5, 14, '#ffd94d');
+    text(ctx, String(i + 1), p.x - CARD_W / 2 + 4, p.y + 6.5, 14, '#ffd94d');
   });
   // flyers (sliding / flipping cards)
   for (const f of G.flyers) {
@@ -290,10 +290,10 @@ function drawDuel(t) {
   drawTopBar(ctx, G);
   // prompt chip on the arena/hand seam while awaiting a play
   if (G.phase === 'await') {
-    rr(ctx, 505, 484, 270, 36, 18);
-    ctx.fillStyle = 'rgba(64,32,8,0.92)'; ctx.fill();
+    rr(ctx, 505, 494, 270, 36, 18);
+    ctx.fillStyle = 'rgba(24,8,64,0.94)'; ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-    text(ctx, `▼ TRICK ${G.trickNo} — pick a card ▼`, 640, 502, 17, '#ffd94d');
+    text(ctx, `▼ TRICK ${G.trickNo} — pick a card ▼`, 640, 512, 17, '#ffd94d');
   }
   drawParticles(ctx, G);
   drawCallout(ctx, G, t);

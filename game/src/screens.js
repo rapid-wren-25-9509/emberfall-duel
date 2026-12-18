@@ -1,15 +1,15 @@
-// Title, win, loss and tournament-bracket screens. v2: bigger, brighter, bolder.
+// Title, win, loss and tournament-bracket screens on the festival stage.
 'use strict';
 function drawTitle(ctx, G, t) {
-  drawTavern(ctx, t);
+  drawFestival(ctx, t);
   // logo with flame crest and ribbon
-  const glow = ctx.createRadialGradient(640, 120, 10, 640, 120, 260);
-  glow.addColorStop(0, 'rgba(255,200,100,0.65)'); glow.addColorStop(1, 'rgba(255,200,100,0)');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(640, 120, 260, 0, Math.PI * 2); ctx.fill();
+  const glow = ctx.createRadialGradient(640, 120, 10, 640, 120, 280);
+  glow.addColorStop(0, 'rgba(255,120,190,0.55)'); glow.addColorStop(1, 'rgba(255,120,190,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(640, 120, 280, 0, Math.PI * 2); ctx.fill();
   drawSuitShape(ctx, 'flame', 640, 96, 46, '#ff7a1f');
   textShadow(ctx, 'EMBERFALL DUEL', 640, 172, 84, '#ffd94d');
   rr(ctx, 440, 204, 400, 40, 20);
-  ctx.fillStyle = '#c93a22'; ctx.fill();
+  ctx.fillStyle = '#e91e63'; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
   textShadow(ctx, '· THE LANTERN TABLE ·', 640, 225, 25, '#ffffff');
   textShadow(ctx, 'Outplay 8 rival keepers. Drain their lanterns. Keep yours burning.', 640, 272, 20, '#fff8ea');
@@ -21,9 +21,10 @@ function drawTitle(ctx, G, t) {
     textShadow(ctx, r.name.split(' ').slice(-1)[0], x, y + 78, 16, '#fff3d6');
     if (G.beaten[i]) text(ctx, '✓ BEATEN', x, y + 98, 12.5, '#7be495');
   });
-  // mode buttons (positions kept for input/playtest)
+  // mode buttons in festival colours (positions kept for input/playtest)
+  const modeCols = ['#ff4d00', '#0091ea', '#e91e63', '#00a152'];
   MODES.forEach((m, i) => {
-    drawButton(ctx, G, 'mode:' + m.id, 150 + i * 252, 492, 232, 74, m.name, m.desc);
+    drawButton(ctx, G, 'mode:' + m.id, 150 + i * 252, 492, 232, 74, m.name, m.desc, modeCols[i]);
   });
   // how to play strip with suit chips
   panel(ctx, 150, 582, 980, 118);
@@ -43,37 +44,37 @@ function drawTitle(ctx, G, t) {
 function statCell(ctx, x, y, w, label, value) {
   rr(ctx, x, y, w, 78, 12);
   const g = ctx.createLinearGradient(0, y, 0, y + 78);
-  g.addColorStop(0, 'rgba(110,60,18,0.95)'); g.addColorStop(1, 'rgba(70,36,8,0.95)');
+  g.addColorStop(0, 'rgba(69,39,160,0.96)'); g.addColorStop(1, 'rgba(24,8,64,0.96)');
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
   textShadow(ctx, value, x + w / 2, y + 28, 32, '#ffd94d');
   text(ctx, label, x + w / 2, y + 60, 13, '#ffe3b3');
 }
 function drawEndScreen(ctx, G, t, won) {
-  drawTavern(ctx, t);
-  ctx.fillStyle = won ? 'rgba(80,40,0,0.38)' : 'rgba(20,16,30,0.55)';
+  drawFestival(ctx, t);
+  ctx.fillStyle = won ? 'rgba(60,8,80,0.34)' : 'rgba(10,6,40,0.55)';
   ctx.fillRect(0, 0, W, H);
   const r = G.rival;
   if (won) {
     // confetti sparkles
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 56; i++) {
       const cx = (i * 173 + Math.sin(t * 2 + i) * 14) % W;
       const cy = (i * 97 + t * 46) % 430;
-      ctx.fillStyle = ['#ffd94d', '#ff7a1f', '#22b84f', '#0f8fe0'][i % 4];
+      ctx.fillStyle = ['#ffd94d', '#ff5ca8', '#00e5ff', '#8ff0ae', '#ff8c42'][i % 5];
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 2 + i);
       ctx.fillRect(-5, -2.5, 10, 5); ctx.restore();
     }
   }
-  textShadow(ctx, won ? '🏮 LANTERN SNUFFED!' : '🕯 YOUR LANTERN DIES…', 640, 88, 62,
+  textShadow(ctx, won ? 'LANTERN SNUFFED!' : 'YOUR LANTERN DIES…', 640, 88, 62,
     won ? '#ffd94d' : '#d8c9e8');
   textShadow(ctx, won ? `${r.name} bows to the new keeper of the table.` : `${r.name} keeps the table tonight.`,
     640, 138, 21, '#fff8ea');
-  drawPortrait(ctx, r, 640, 266, 98, won ? 'defeated' : 'happy', t);
-  text(ctx, `“${won ? '…well played, keeper.' : r.quote}”`, 640, 394, 18, '#ffe3b3');
+  drawPortrait(ctx, r, 640, 278, 96, won ? 'defeated' : 'happy', t);
+  text(ctx, `“${won ? '…well played, keeper.' : r.quote}”`, 640, 402, 18, '#ffe3b3');
   const grade = !won ? '—' : G.playerOil >= 30 ? 'S' : G.playerOil >= 20 ? 'A' : G.playerOil >= 10 ? 'B' : 'C';
   if (won) {
     // big grade medal with ribbon
-    ctx.fillStyle = '#c93a22';
+    ctx.fillStyle = '#e91e63';
     ctx.beginPath(); ctx.moveTo(772, 300); ctx.lineTo(796, 300); ctx.lineTo(788, 356); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(796, 300); ctx.lineTo(820, 300); ctx.lineTo(804, 356); ctx.closePath(); ctx.fill();
     const mg = ctx.createRadialGradient(780, 248, 6, 796, 264, 52);
@@ -105,11 +106,11 @@ function drawEndScreen(ctx, G, t, won) {
   if (won && G.hasNext) drawButton(ctx, G, 'next', 400, 636, 220, 58, 'NEXT RIVAL ▶');
   else if (!won) drawButton(ctx, G, 'rematch', 400, 636, 220, 58, 'REMATCH');
   else drawButton(ctx, G, 'again', 400, 636, 220, 58, 'PLAY AGAIN');
-  drawButton(ctx, G, 'menu', 660, 636, 220, 58, 'MENU', null, '#0e7d63');
+  drawButton(ctx, G, 'menu', 660, 636, 220, 58, 'MENU', null, '#0091ea');
 }
 function drawBracket(ctx, G, t) {
-  drawTavern(ctx, t);
-  ctx.fillStyle = 'rgba(60,30,0,0.42)'; ctx.fillRect(0, 0, W, H);
+  drawFestival(ctx, t);
+  ctx.fillStyle = 'rgba(24,8,64,0.45)'; ctx.fillRect(0, 0, W, H);
   textShadow(ctx, '🏆 LANTERN TOURNAMENT', 640, 68, 50, '#ffd94d');
   textShadow(ctx, 'Beat your bracket rival to advance. The Lantern Lord waits in the final.', 640, 112, 19, '#fff8ea');
   const rounds = [
@@ -120,7 +121,7 @@ function drawBracket(ctx, G, t) {
   rounds.forEach((rd, ri) => {
     const x = 210 + ri * 330;
     rr(ctx, x + 30, 142, 180, 34, 17);
-    ctx.fillStyle = ri === 2 ? '#c93a22' : '#0e7d63'; ctx.fill();
+    ctx.fillStyle = ri === 2 ? '#e91e63' : '#0091ea'; ctx.fill();
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
     text(ctx, rd.label, x + 120, 159, 16, '#ffffff');
     rd.names.forEach((nm, ni) => {
@@ -141,5 +142,5 @@ function drawBracket(ctx, G, t) {
     }
   });
   drawButton(ctx, G, 'start-duel', 500, 622, 280, 62, 'START DUEL ▶');
-  drawButton(ctx, G, 'menu', 60, 622, 160, 62, 'MENU', null, '#0e7d63');
+  drawButton(ctx, G, 'menu', 60, 622, 160, 62, 'MENU', null, '#0091ea');
 }

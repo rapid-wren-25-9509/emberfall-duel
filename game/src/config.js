@@ -1,13 +1,13 @@
 // EMBERFALL DUEL — shared constants: canvas, suits, palette, layout.
-// v3 overhaul: full-bleed table, no side panels, giant cards everywhere.
+// v4 final overhaul: festival-night stage, rival mask left, giant readable cards.
 'use strict';
 const W = 1280, H = 720;
-// Four original suits, told apart by colour AND shape. Colours pop on cream.
+// Four original suits, told apart by colour AND shape. Saturated on cream.
 const SUITS = [
-  { id: 'ember', name: 'Ember', color: '#ff5a1f', dark: '#a82e04', light: '#ffc49a', shape: 'flame' },
-  { id: 'tide',  name: 'Tide',  color: '#0f8fe0', dark: '#075a92', light: '#a5e0ff', shape: 'wave' },
-  { id: 'thorn', name: 'Thorn', color: '#22b84f', dark: '#0d6e2c', light: '#a9f0ba', shape: 'leaf' },
-  { id: 'star',  name: 'Star',  color: '#ffb400', dark: '#96690a', light: '#ffe79a', shape: 'spark' },
+  { id: 'ember', name: 'Ember', color: '#ff4d00', dark: '#b32d00', light: '#ffb08a', shape: 'flame' },
+  { id: 'tide',  name: 'Tide',  color: '#0091ea', dark: '#01579b', light: '#8fd8ff', shape: 'wave' },
+  { id: 'thorn', name: 'Thorn', color: '#00c853', dark: '#00701f', light: '#8ff0ae', shape: 'leaf' },
+  { id: 'star',  name: 'Star',  color: '#ffab00', dark: '#a66a00', light: '#ffe082', shape: 'spark' },
 ];
 const SUIT_BY_ID = Object.fromEntries(SUITS.map(s => [s.id, s]));
 // 6 power-card types, 2 copies each = 12 power cards in the 52-card deck.
@@ -30,11 +30,11 @@ const MEDALS = ['First Flame','Trickster','Combo x4','Trump Tamer','Power Play',
   'Ladder Climber','Bracket Winner','Night Owl','Full Lantern','Comeback','Lantern Lord'];
 const HAND_SIZE = 6;
 const START_OIL = 40;
-const CARD_W = 168, CARD_H = 235;      // player hand cards: GIANT, full-width fan
-const ARENA_W = 192, ARENA_H = 269;    // trick arena cards: giant clash size
-const ARENA_Y = 356;                   // arena centre line
-const ARENA_PX = 516, ARENA_RX = 764;  // arena card centres (player / rival)
-const BACK_W = 100, BACK_H = 140;      // rival hand backs fanned behind rival
+const CARD_W = 150, CARD_H = 210;      // player hand cards: giant cream slabs
+const ARENA_W = 168, ARENA_H = 235;    // trick arena cards: giant clash size
+const ARENA_Y = 378;                   // arena centre line (fully on stage)
+const ARENA_PX = 528, ARENA_RX = 752;  // arena card centres (player / rival)
+const BACK_W = 88, BACK_H = 123;       // rival hand backs, visible centre-top
 const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;

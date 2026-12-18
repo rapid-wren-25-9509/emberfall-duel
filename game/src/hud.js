@@ -1,19 +1,21 @@
-// HUD for the duel, v3 full-bleed: slim top bar, rival band plates flanking the
-// centre-top portrait, thin edge strips (ladder / power), big corner badges
-// (combo / surge), bottom lantern + score plates. No side panels.
+// HUD for the duel, v4 festival night: slim indigo top bar, rival mask plate
+// left, intent plate right, ladder/power edge strips, combo/surge badges,
+// slim bottom bar (your lantern + score). Arena + hand fully readable.
 'use strict';
 function panel(ctx, x, y, w, h) {
   rr(ctx, x, y, w, h, 16);
   const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, 'rgba(96,52,16,0.94)'); g.addColorStop(1, 'rgba(64,32,8,0.94)');
+  g.addColorStop(0, 'rgba(43,18,96,0.95)'); g.addColorStop(1, 'rgba(24,8,64,0.95)');
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(255,92,168,0.7)';
+  rr(ctx, x + 5, y + 5, w - 10, h - 10, 12); ctx.stroke();
 }
 function drawButton(ctx, G, id, x, y, w, h, label, sub = null, accent = '#e08a00') {
   const hov = G.mouse.x >= x && G.mouse.x <= x + w && G.mouse.y >= y && G.mouse.y <= y + h;
   rr(ctx, x, y, w, h, 14);
   const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, hov ? '#ffc44d' : accent); g.addColorStop(1, hov ? '#e08a00' : '#a85f00');
+  g.addColorStop(0, hov ? '#ffc44d' : accent); g.addColorStop(1, hov ? '#e91e63' : '#2a1060');
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
   textShadow(ctx, label, x + w / 2, y + h / 2 - (sub ? 12 : 0), Math.min(25, w / 7.2), '#fffdf4');
@@ -22,7 +24,7 @@ function drawButton(ctx, G, id, x, y, w, h, label, sub = null, accent = '#e08a00
 }
 function drawTopBar(ctx, G) {
   const g = ctx.createLinearGradient(0, 0, 0, 46);
-  g.addColorStop(0, '#6b3a10'); g.addColorStop(1, '#4a2608');
+  g.addColorStop(0, '#2a1060'); g.addColorStop(1, '#180845');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, 46);
   ctx.fillStyle = '#ffd94d'; ctx.fillRect(0, 46, W, 3);
   drawSuitShape(ctx, 'flame', 34, 23, 17, '#ff8c42');
@@ -45,22 +47,22 @@ function drawTopBar(ctx, G) {
   textShadow(ctx, tr.name.toUpperCase(), 1054, 23, 22, '#ffffff', 'left');
   text(ctx, G.muted ? 'M: unmute' : 'M: mute', 1258, 23, 13, '#d8c39a', 'right');
 }
-// LEFT plate of the rival band: nameplate + HUGE horizontal rival lantern bar.
+// LEFT plate under the rival mask: nameplate + HUGE rival lantern bar.
 function drawRivalPlate(ctx, G, t) {
   const r = G.rival;
   const fav = SUIT_BY_ID[r.suit];
-  panel(ctx, 84, 58, 404, 122);
+  panel(ctx, 86, 286, 292, 112);
   ctx.save();
-  rr(ctx, 84, 58, 404, 122, 16); ctx.clip();
-  ctx.fillStyle = fav.color; ctx.fillRect(84, 58, 404, 30);
+  rr(ctx, 86, 286, 292, 112, 16); ctx.clip();
+  ctx.fillStyle = fav.color; ctx.fillRect(86, 286, 292, 28);
   ctx.restore();
-  textShadow(ctx, `★ RIVAL KEEPER ${G.rivalIdx + 1} OF 8 ★`, 286, 73, 15.5, '#ffffff');
-  ctx.font = `bold 34px ${FONT}`;
-  const nameSize = Math.min(34, 34 * 372 / Math.max(1, ctx.measureText(r.name).width));
-  textShadow(ctx, r.name, 286, 110, nameSize, '#ffd94d');
-  text(ctx, 'RIVAL LANTERN', 108, 140, 13, '#ffe3b3', 'left');
-  drawLanternBar(ctx, 108, 148, 282, 26, G.rivalOil / G.rivalOilMax, G.rivalOil, '#ff5a1f', t, false);
-  textShadow(ctx, String(Math.max(0, Math.ceil(G.rivalOil))), 442, 152, 46, '#ffffff');
+  textShadow(ctx, `★ RIVAL KEEPER ${G.rivalIdx + 1} OF 8 ★`, 232, 300, 15, '#ffffff');
+  ctx.font = `bold 32px ${FONT}`;
+  const nameSize = Math.min(32, 32 * 262 / Math.max(1, ctx.measureText(r.name).width));
+  textShadow(ctx, r.name, 232, 336, nameSize, '#ffd94d');
+  text(ctx, 'RIVAL LANTERN', 106, 362, 12.5, '#ffe3b3', 'left');
+  drawLanternBar(ctx, 106, 370, 196, 24, G.rivalOil / G.rivalOilMax, G.rivalOil, '#ff4d00', t, false);
+  textShadow(ctx, String(Math.max(0, Math.ceil(G.rivalOil))), 340, 380, 44, '#ffffff');
 }
 // RIGHT plate of the rival band: speech bubble quote, intent tell, favours chip.
 function drawIntentPlate(ctx, G, t) {
@@ -120,18 +122,18 @@ function drawPowerStrip(ctx, G, t) {
 // Corner badge shell: dark disc, gold ring, label under.
 function badgeDisc(ctx, x, y, r, hot) {
   const glow = ctx.createRadialGradient(x, y, 4, x, y, r * 1.7);
-  glow.addColorStop(0, hot ? 'rgba(255,180,60,0.45)' : 'rgba(255,196,92,0.30)');
+  glow.addColorStop(0, hot ? 'rgba(255,92,168,0.5)' : 'rgba(255,196,92,0.32)');
   glow.addColorStop(1, 'rgba(255,196,92,0)');
   ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 1.7, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
   const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 6, x, y, r);
-  g.addColorStop(0, '#7a4514'); g.addColorStop(1, '#3a1e08');
+  g.addColorStop(0, '#4527a0'); g.addColorStop(1, '#180845');
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 3.5; ctx.strokeStyle = hot ? '#fff3b0' : '#ffd94d'; ctx.stroke();
 }
 // LEFT badge: combo streak fire, huge. Trick-history pips beneath.
 function drawComboBadge(ctx, G, t) {
-  const x = 152, y = 272, r = 58;
+  const x = 168, y = 472, r = 56;
   badgeDisc(ctx, x, y, r, G.combo > 1);
   for (let i = 0; i < 5; i++) {
     const cx = x - 36 + i * 18;
@@ -142,17 +144,7 @@ function drawComboBadge(ctx, G, t) {
   textShadow(ctx, G.combo > 0 ? `x${G.combo}` : 'x0', x, y + 12, 44,
     G.combo > 1 ? '#ffd94d' : '#e8d5ae');
   text(ctx, 'COMBO', x, y + 40, 14, '#ffe3b3');
-  // trick history pips under the badge
-  const hist = G.history.slice(-8);
-  hist.forEach((hst, i) => {
-    const cx = x + 18 + (i - (hist.length - 1) / 2) * 23;
-    ctx.beginPath(); ctx.arc(cx, y + 84, 10.5, 0, Math.PI * 2);
-    ctx.fillStyle = hst === 'player' ? '#22b84f' : hst === 'rival' ? '#e03a2f' : '#a98f66';
-    ctx.fill();
-    ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
-    text(ctx, hst === 'player' ? 'W' : hst === 'rival' ? 'L' : '–', cx, y + 84.5, 11, '#fff');
-  });
-  if (!hist.length) text(ctx, 'win tricks to build fire', x, y + 84, 13.5, '#fff3d6');
+  if (!G.history.length) text(ctx, 'win tricks to build fire', x, y + 82, 13.5, '#fff3d6');
 }
 // RIGHT badge: Lantern Surge meter as a charging ring, huge percent.
 function drawSurgeBadge(ctx, G, t) {
@@ -160,7 +152,7 @@ function drawSurgeBadge(ctx, G, t) {
   badgeDisc(ctx, x, y, r, G.surgeReady);
   if (G.surgeReady) { // keep READY readable: dark core inside the bright ring
     ctx.beginPath(); ctx.arc(x, y, r - 15, 0, Math.PI * 2);
-    ctx.fillStyle = '#3a1e08'; ctx.fill();
+    ctx.fillStyle = '#180845'; ctx.fill();
   }
   // charge ring
   ctx.lineWidth = 9; ctx.lineCap = 'round';
@@ -175,23 +167,38 @@ function drawSurgeBadge(ctx, G, t) {
   }
   drawSuitShape(ctx, 'flame', x, y - 24, 15, '#ff8c42');
   textShadow(ctx, G.surgeReady ? 'READY!' : `${Math.floor(G.surge)}%`, x, y + 12,
-    G.surgeReady ? 30 : 38, '#ffd94d');
+    G.surgeReady ? 25 : 38, '#ffd94d');
   text(ctx, '🏮 SURGE', x, y + 40, 14, '#ffe3b3');
-  text(ctx, G.surgeReady ? '⚡ next win: +8 dmg · +400' : 'win tricks to charge',
+  text(ctx, G.surgeReady ? '⚡ +8 dmg · +400' : 'win tricks to charge',
     x, y + 84, 13.5, G.surgeReady ? '#fff3b0' : '#fff3d6');
 }
-// BOTTOM plates over the hand fan: your lantern (left), score (right), huge.
+// Slim bottom bar: your lantern (left), trick-history pips (centre), score
+// (right) — hand cards stay fully readable above it.
 function drawBottomPlates(ctx, G, t) {
-  panel(ctx, 64, 660, 500, 54);
-  text(ctx, 'YOUR LANTERN', 88, 673, 12.5, '#ffe3b3', 'left');
-  drawLanternBar(ctx, 88, 684, 340, 22, G.playerOil / G.playerOilMax, G.playerOil,
-    '#22b84f', t, G.surgeReady);
-  textShadow(ctx, String(Math.max(0, Math.ceil(G.playerOil))), 492, 690, 44, '#ffffff');
-  panel(ctx, 716, 660, 500, 54);
-  text(ctx, 'SCORE', 740, 673, 12.5, '#ffe3b3', 'left');
-  textShadow(ctx, String(G.score), 740, 697, 31, '#ffffff', 'left');
-  text(ctx, `best ${G.best} · medals ${G.medals.filter(Boolean).length}/12`, 1192, 696, 15,
-    '#e8d5ae', 'right');
+  const g = ctx.createLinearGradient(0, 668, 0, H);
+  g.addColorStop(0, 'rgba(43,18,96,0.96)'); g.addColorStop(1, 'rgba(18,6,52,0.98)');
+  ctx.fillStyle = g; ctx.fillRect(0, 668, W, H - 668);
+  ctx.fillStyle = '#ffd94d'; ctx.fillRect(0, 668, W, 3);
+  text(ctx, 'YOUR LANTERN', 26, 694, 15, '#ffe3b3', 'left');
+  drawLanternBar(ctx, 168, 682, 252, 24, G.playerOil / G.playerOilMax, G.playerOil,
+    '#00c853', t, G.surgeReady);
+  textShadow(ctx, String(Math.max(0, Math.ceil(G.playerOil))), 462, 694, 42, '#ffffff');
+  // trick history pips, centre of the bar
+  const hist = G.history.slice(-9);
+  text(ctx, 'TRICKS', 640, 680, 11, '#ffe3b3');
+  hist.forEach((hst, i) => {
+    const cx = 640 + (i - (hist.length - 1) / 2) * 27;
+    ctx.beginPath(); ctx.arc(cx, 702, 11, 0, Math.PI * 2);
+    ctx.fillStyle = hst === 'player' ? '#00c853' : hst === 'rival' ? '#e03a2f' : '#a98f66';
+    ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
+    text(ctx, hst === 'player' ? 'W' : hst === 'rival' ? 'L' : '–', cx, 702.5, 11, '#fff');
+  });
+  if (!hist.length) text(ctx, 'win tricks to drain the rival lantern', 640, 702, 14, '#fff3d6');
+  text(ctx, 'SCORE', 884, 680, 12, '#ffe3b3', 'left');
+  textShadow(ctx, String(G.score), 884, 703, 32, '#ffffff', 'left');
+  text(ctx, `best ${G.best} · medals ${G.medals.filter(Boolean).length}/12`, 1254, 694, 15,
+    '#e8d5ff', 'right');
 }
 function drawCallout(ctx, G, t) {
   if (!G.callout || G.calloutT <= 0) return;
@@ -199,23 +206,23 @@ function drawCallout(ctx, G, t) {
   const pop = 1 + 0.28 * Math.max(0, G.calloutT - 1.35) / 0.25;
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.translate(640, 502); ctx.scale(pop, pop);
-  ctx.font = `bold 46px ${FONT}`;
+  ctx.translate(640, 512); ctx.scale(pop, pop);
+  ctx.font = `bold 44px ${FONT}`;
   const w = ctx.measureText(G.callout).width + 76;
-  // ribbon banner with side tails, across the arena/hand seam
-  ctx.fillStyle = '#a82e04';
+  // ribbon banner across the arena/hand seam, clear of every numeral
+  ctx.fillStyle = '#7b1042';
   for (const sx of [-1, 1]) {
     ctx.beginPath();
     ctx.moveTo(sx * (w / 2 - 6), -27); ctx.lineTo(sx * (w / 2 + 36), -35);
     ctx.lineTo(sx * (w / 2 + 23), 0); ctx.lineTo(sx * (w / 2 + 36), 35);
     ctx.lineTo(sx * (w / 2 - 6), 27); ctx.closePath(); ctx.fill();
   }
-  rr(ctx, -w / 2, -36, w, 72, 18);
-  const g = ctx.createLinearGradient(0, -36, 0, 36);
-  g.addColorStop(0, '#ff7a1f'); g.addColorStop(1, '#c93a22');
+  rr(ctx, -w / 2, -30, w, 60, 18);
+  const g = ctx.createLinearGradient(0, -30, 0, 30);
+  g.addColorStop(0, '#ff5ca8'); g.addColorStop(0.55, '#e91e63'); g.addColorStop(1, '#ad1457');
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-  textShadow(ctx, G.callout, 0, 2, 46, G.calloutColor || '#ffffff');
+  textShadow(ctx, G.callout, 0, 2, 44, G.calloutColor || '#ffffff');
   ctx.restore();
 }
 function drawParticles(ctx, G) {

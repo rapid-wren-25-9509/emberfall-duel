@@ -1,5 +1,5 @@
-// All painting: full-bleed tavern, suit shapes, banded cards, portraits, lanterns.
-// v3: rival centre-top, giant arena + hand cards, thin edge strips, corner badges.
+// All painting: festival-night stage, suit shapes, cream-slab cards, masked
+// rival portraits, paper lanterns, fireworks. v4 final overhaul.
 'use strict';
 function drawSuitShape(ctx, shape, x, y, size, color) {
   ctx.save(); ctx.translate(x, y); ctx.fillStyle = color; ctx.strokeStyle = color;
@@ -33,7 +33,7 @@ function drawSuitShape(ctx, shape, x, y, size, color) {
     ctx.bezierCurveTo(s * 0.95, -s * 0.35, s * 0.8, s * 0.55, 0, s * 0.85);
     ctx.bezierCurveTo(-s * 0.8, s * 0.55, -s * 0.95, -s * 0.35, 0, -s);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = s * 0.12; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = s * 0.12; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(0, -s * 0.8); ctx.quadraticCurveTo(s * 0.12, 0, 0, s * 0.95); ctx.stroke();
     ctx.fillStyle = color;
     for (const [tx, ty, a] of [[-s * 0.72, -s * 0.1, -0.9], [s * 0.72, s * 0.25, 0.9]]) {
@@ -55,37 +55,46 @@ function drawSuitShape(ctx, shape, x, y, size, color) {
   }
   ctx.restore();
 }
-// Face-up card centred x,y. v2: suit-colour header band, giant numeral, big shape.
+// Face-up card centred x,y: bright cream slab, gold trim, saturated suit band,
+// giant numeral + giant centre shape — legible at thumbnail size.
 function drawCardFace(ctx, card, x, y, w, h, opts = {}) {
   ctx.save(); ctx.translate(x, y);
   if (opts.rot) ctx.rotate(opts.rot);
-  ctx.shadowColor = 'rgba(40,15,0,0.55)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 7;
+  ctx.shadowColor = 'rgba(5,0,40,0.65)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
   const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-  grad.addColorStop(0, '#fffdf4'); grad.addColorStop(1, '#ffe9c4');
-  rr(ctx, -w / 2, -h / 2, w, h, 14); ctx.fillStyle = grad; ctx.fill();
+  grad.addColorStop(0, '#fffef8'); grad.addColorStop(1, '#ffedc9');
+  rr(ctx, -w / 2, -h / 2, w, h, 15); ctx.fillStyle = grad; ctx.fill();
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   if (card.kind === 'suit') {
     const s = SUIT_BY_ID[card.suit];
-    // header band in suit colour with white numeral + shape
     ctx.save();
-    rr(ctx, -w / 2, -h / 2, w, h, 14); ctx.clip();
-    const band = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 + h * 0.30);
+    rr(ctx, -w / 2, -h / 2, w, h, 15); ctx.clip();
+    const band = ctx.createLinearGradient(0, -h / 2, 0, -h / 2 + h * 0.32);
     band.addColorStop(0, s.color); band.addColorStop(1, s.dark);
-    ctx.fillStyle = band; ctx.fillRect(-w / 2, -h / 2, w, h * 0.30);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(-w / 2, -h / 2 + h * 0.30, w, 3);
+    ctx.fillStyle = band; ctx.fillRect(-w / 2, -h / 2, w, h * 0.32);
+    ctx.fillStyle = '#ffd94d'; ctx.fillRect(-w / 2, -h / 2 + h * 0.32, w, 4);
+    // confetti dots in the cream field
+    ctx.globalAlpha = 0.16; ctx.fillStyle = s.color;
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.arc(((i * 41) % 84 - 42) / 100 * w, h * (0.02 + (i % 4) * 0.11), 3.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
-    textShadow(ctx, String(card.value), -w * 0.28, -h * 0.35, w * 0.40, '#ffffff');
-    drawSuitShape(ctx, s.shape, w * 0.27, -h * 0.35, w * 0.17, '#ffffff');
-    // giant centre shape over a soft suit-tinted disc
-    ctx.beginPath(); ctx.arc(0, h * 0.10, w * 0.40, 0, Math.PI * 2);
-    ctx.fillStyle = s.light; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
-    drawSuitShape(ctx, s.shape, 0, h * 0.10, w * 0.34, s.color);
-    textShadow(ctx, String(card.value), w * 0.30, h * 0.36, w * 0.34, s.dark);
-    text(ctx, s.name.toUpperCase(), -w * 0.24, h * 0.42, w * 0.145, s.dark);
-    ctx.lineWidth = opts.trump ? 7 : 4;
+    textShadow(ctx, String(card.value), -w * 0.27, -h * 0.34, w * 0.44, '#ffffff');
+    drawSuitShape(ctx, s.shape, w * 0.28, -h * 0.34, w * 0.18, '#ffffff');
+    ctx.beginPath(); ctx.arc(0, h * 0.11, w * 0.41, 0, Math.PI * 2);
+    ctx.fillStyle = s.light; ctx.globalAlpha = 0.6; ctx.fill(); ctx.globalAlpha = 1;
+    ctx.lineWidth = 3; ctx.strokeStyle = s.color; ctx.stroke();
+    drawSuitShape(ctx, s.shape, 0, h * 0.11, w * 0.35, s.color);
+    textShadow(ctx, String(card.value), w * 0.31, h * 0.37, w * 0.36, s.dark);
+    text(ctx, s.name.toUpperCase(), -w * 0.23, h * 0.43, w * 0.15, s.dark);
+    ctx.lineWidth = opts.trump ? 7 : 4.5;
     ctx.strokeStyle = opts.trump ? '#ffd94d' : s.dark;
-    rr(ctx, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 12); ctx.stroke();
+    rr(ctx, -w / 2 + 2, -h / 2 + 2, w - 4, h - 4, 13); ctx.stroke();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(212,160,32,0.8)';
+    rr(ctx, -w / 2 + 8, -h / 2 + 8, w - 16, h - 16, 10); ctx.stroke();
     if (opts.trump) {
       rr(ctx, -w * 0.34, -h / 2 - 13, w * 0.68, 26, 13);
       ctx.fillStyle = '#ffd94d'; ctx.fill();
@@ -95,16 +104,15 @@ function drawCardFace(ctx, card, x, y, w, h, opts = {}) {
   } else {
     const p = POWER_BY_ID[card.power];
     const g2 = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-    g2.addColorStop(0, p.color); g2.addColorStop(1, '#33104a');
-    rr(ctx, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 12); ctx.fillStyle = g2; ctx.fill();
-    // sparkle field
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    for (let i = 0; i < 10; i++) {
+    g2.addColorStop(0, p.color); g2.addColorStop(1, '#24064a');
+    rr(ctx, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 13); ctx.fillStyle = g2; ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let i = 0; i < 12; i++) {
       const sx = ((i * 37) % 90 - 45) / 100 * w, sy = ((i * 53) % 90 - 45) / 100 * h;
-      ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 2.3, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.lineWidth = 4.5; ctx.strokeStyle = '#ffd94d';
-    rr(ctx, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 12); ctx.stroke();
+    ctx.lineWidth = 5; ctx.strokeStyle = '#ffd94d';
+    rr(ctx, -w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 13); ctx.stroke();
     rr(ctx, -w * 0.36, -h * 0.47, w * 0.72, h * 0.13, 10);
     ctx.fillStyle = '#ffd94d'; ctx.fill();
     text(ctx, '★ POWER ★', 0, -h * 0.405, w * 0.145, '#6b4a00');
@@ -122,43 +130,64 @@ function drawCardFace(ctx, card, x, y, w, h, opts = {}) {
   }
   if (opts.glow) {
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,217,77,0.98)';
-    rr(ctx, -w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 16); ctx.stroke();
+    rr(ctx, -w / 2 - 4, -h / 2 - 4, w + 8, h + 8, 17); ctx.stroke();
   }
-  if (opts.dim) { rr(ctx, -w / 2, -h / 2, w, h, 14); ctx.fillStyle = 'rgba(60,30,5,0.38)'; ctx.fill(); }
+  if (opts.dim) { rr(ctx, -w / 2, -h / 2, w, h, 15); ctx.fillStyle = 'rgba(24,8,64,0.34)'; ctx.fill(); }
   ctx.restore();
 }
 function drawCardBack(ctx, x, y, w, h, rot = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-  ctx.shadowColor = 'rgba(40,15,0,0.55)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 6;
+  ctx.shadowColor = 'rgba(5,0,40,0.65)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 7;
   const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-  g.addColorStop(0, '#c93a22'); g.addColorStop(1, '#7c1d0e');
+  g.addColorStop(0, '#7b1fa2'); g.addColorStop(0.55, '#4527a0'); g.addColorStop(1, '#1a0b4a');
   rr(ctx, -w / 2, -h / 2, w, h, 14); ctx.fillStyle = g; ctx.fill();
   ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd94d';
   rr(ctx, -w / 2 + 7, -h / 2 + 7, w - 14, h - 14, 10); ctx.stroke();
   ctx.lineWidth = 1.8; ctx.strokeStyle = 'rgba(255,217,77,0.55)';
   rr(ctx, -w / 2 + 13, -h / 2 + 13, w - 26, h - 26, 8); ctx.stroke();
-  const glow = ctx.createRadialGradient(0, -h * 0.06, 2, 0, -h * 0.06, w * 0.55);
-  glow.addColorStop(0, 'rgba(255,190,80,0.85)'); glow.addColorStop(1, 'rgba(255,190,80,0)');
-  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, -h * 0.06, w * 0.55, 0, Math.PI * 2); ctx.fill();
-  drawSuitShape(ctx, 'flame', 0, -h * 0.06, w * 0.32, '#ffb347');
-  text(ctx, 'EMBERFALL', 0, h * 0.36, w * 0.14, '#ffe3b3');
+  // mini paper lantern at the heart of the back
+  const glow = ctx.createRadialGradient(0, -h * 0.08, 2, 0, -h * 0.08, w * 0.58);
+  glow.addColorStop(0, 'rgba(255,190,80,0.9)'); glow.addColorStop(1, 'rgba(255,190,80,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, -h * 0.08, w * 0.58, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff8c42';
+  ctx.beginPath(); ctx.ellipse(0, -h * 0.08, w * 0.27, h * 0.20, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(140,60,0,0.6)'; ctx.lineWidth = 1.8;
+  for (const k of [-0.55, 0, 0.55]) {
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.08, Math.max(3, w * 0.27 * Math.cos(k * 1.3)), h * 0.20, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  drawSuitShape(ctx, 'flame', 0, -h * 0.08, w * 0.15, '#fff3d6');
+  text(ctx, 'EMBERFALL', 0, h * 0.34, w * 0.14, '#ffe3b3');
   ctx.restore();
 }
-// Rival portrait bust centred x,y radius r, sunburst backdrop in favoured suit.
-// mood: 'idle'|'happy'|'hurt'|'defeated'
+// Rival festival-mask character bust centred x,y radius r: plume fan behind,
+// suit-colour eye mask with gold trim, sunburst backdrop. mood as before.
 function drawPortrait(ctx, rival, x, y, r, mood = 'idle', t = 0) {
   ctx.save(); ctx.translate(x, y);
   const suit = SUIT_BY_ID[rival.suit];
-  ctx.beginPath(); ctx.arc(0, 0, r + 7, 0, Math.PI * 2);
-  ctx.fillStyle = suit.dark; ctx.fill();
-  ctx.lineWidth = 5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  // plume fan radiating behind the medallion
+  const plumeCols = ['#ff4d00', '#ffab00', '#e91e63', '#7b1fa2', '#0091ea', '#00c853'];
+  for (let i = 0; i < 11; i++) {
+    const a = Math.PI * (0.08 + i * 0.084);
+    const px = Math.cos(a) * r * 1.02, py = -Math.sin(a) * r * 1.02;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-a + Math.PI / 2);
+    ctx.fillStyle = plumeCols[i % plumeCols.length];
+    ctx.globalAlpha = 0.92;
+    ctx.beginPath(); ctx.ellipse(0, -r * 0.16, r * 0.085, r * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.ellipse(0, -r * 0.30, r * 0.035, r * 0.10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#2a1060'; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.beginPath(); ctx.arc(0, 0, r + 13, 0, Math.PI * 2); ctx.stroke();
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.clip();
-  // sunburst rays
   const bg = ctx.createLinearGradient(0, -r, 0, r);
-  bg.addColorStop(0, suit.light); bg.addColorStop(1, suit.color);
+  bg.addColorStop(0, suit.light); bg.addColorStop(0.55, suit.color); bg.addColorStop(1, suit.dark);
   ctx.fillStyle = bg; ctx.fillRect(-r, -r, r * 2, r * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillStyle = 'rgba(255,255,255,0.30)';
   for (let i = 0; i < 12; i++) {
     const a = (i / 12) * Math.PI * 2 + t * 0.05;
     ctx.beginPath(); ctx.moveTo(0, 0);
@@ -171,7 +200,7 @@ function drawPortrait(ctx, rival, x, y, r, mood = 'idle', t = 0) {
   ctx.moveTo(-r, r); ctx.quadraticCurveTo(-r * 0.88, r * 0.32, -r * 0.40, r * 0.28);
   ctx.lineTo(r * 0.40, r * 0.28); ctx.quadraticCurveTo(r * 0.88, r * 0.32, r, r);
   ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillStyle = 'rgba(0,0,0,0.20)';
   ctx.beginPath(); ctx.moveTo(0, r * 0.34); ctx.lineTo(r * 0.40, r * 0.28);
   ctx.quadraticCurveTo(r * 0.88, r * 0.32, r, r); ctx.lineTo(0, r); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#fff3d6';
@@ -212,10 +241,29 @@ function drawPortrait(ctx, rival, x, y, r, mood = 'idle', t = 0) {
     ctx.ellipse(0, r * 0.10 + bob, r * 0.36, r * 0.34, 0, 0, Math.PI);
     ctx.fill();
   }
-  // eyes
+  // festival eye mask in the favoured suit colour, gold trim + gem
   const eyeY = -r * 0.26 + bob, eyeDX = r * 0.17;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.46, eyeY - r * 0.04);
+  ctx.quadraticCurveTo(-r * 0.30, eyeY - r * 0.24, 0, eyeY - r * 0.17);
+  ctx.quadraticCurveTo(r * 0.30, eyeY - r * 0.24, r * 0.46, eyeY - r * 0.04);
+  ctx.quadraticCurveTo(r * 0.30, eyeY + r * 0.17, 0, eyeY + r * 0.11);
+  ctx.quadraticCurveTo(-r * 0.30, eyeY + r * 0.17, -r * 0.46, eyeY - r * 0.04);
+  ctx.closePath();
+  const mg = ctx.createLinearGradient(-r * 0.46, 0, r * 0.46, 0);
+  mg.addColorStop(0, suit.dark); mg.addColorStop(0.5, suit.color); mg.addColorStop(1, suit.dark);
+  ctx.fillStyle = mg; ctx.fill();
+  ctx.lineWidth = r * 0.035; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,217,77,0.95)';
+  for (const gx of [-0.38, -0.30, 0.30, 0.38]) {
+    ctx.beginPath(); ctx.arc(gx * r, eyeY - r * 0.10, r * 0.028, 0, Math.PI * 2); ctx.fill();
+  }
+  drawSuitShape(ctx, suit.shape, 0, eyeY - r * 0.13, r * 0.075, '#ffd94d');
+  ctx.restore();
+  // eyes through the mask
   if (mood === 'defeated') {
-    ctx.strokeStyle = '#222'; ctx.lineWidth = r * 0.045; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.05; ctx.lineCap = 'round';
     for (const sx of [-1, 1]) {
       ctx.beginPath();
       ctx.moveTo(sx * eyeDX - r * 0.07, eyeY - r * 0.07); ctx.lineTo(sx * eyeDX + r * 0.07, eyeY + r * 0.07);
@@ -225,25 +273,17 @@ function drawPortrait(ctx, rival, x, y, r, mood = 'idle', t = 0) {
   } else {
     for (const sx of [-1, 1]) {
       ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.ellipse(sx * eyeDX, eyeY, r * 0.09, r * 0.11, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#241a12';
-      ctx.beginPath(); ctx.arc(sx * eyeDX, eyeY + r * 0.01, r * 0.048, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx * eyeDX, eyeY, r * 0.095, r * 0.115, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1a0b2e';
+      ctx.beginPath(); ctx.arc(sx * eyeDX, eyeY + r * 0.01, r * 0.05, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(sx * eyeDX + r * 0.02, eyeY - r * 0.03, r * 0.017, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.strokeStyle = rival.hair; ctx.lineWidth = r * 0.052; ctx.lineCap = 'round';
-    for (const sx of [-1, 1]) {
-      ctx.beginPath();
-      const tilt = mood === 'hurt' ? sx * r * 0.05 : -sx * r * 0.02;
-      ctx.moveTo(sx * eyeDX - r * 0.10, eyeY - r * 0.17 + tilt);
-      ctx.lineTo(sx * eyeDX + r * 0.10, eyeY - r * 0.17 - tilt);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx * eyeDX + r * 0.02, eyeY - r * 0.03, r * 0.018, 0, Math.PI * 2); ctx.fill();
     }
   }
   if (rival.glasses) {
-    ctx.strokeStyle = '#8a5a00'; ctx.lineWidth = r * 0.035;
-    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * eyeDX, eyeY, r * 0.14, 0, Math.PI * 2); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(-eyeDX + r * 0.14, eyeY); ctx.lineTo(eyeDX - r * 0.14, eyeY); ctx.stroke();
+    ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = r * 0.035;
+    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * eyeDX, eyeY, r * 0.15, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-eyeDX + r * 0.15, eyeY); ctx.lineTo(eyeDX - r * 0.15, eyeY); ctx.stroke();
   }
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = r * 0.035; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(0, -r * 0.16 + bob); ctx.lineTo(r * 0.04, -r * 0.02 + bob); ctx.stroke();
@@ -254,7 +294,7 @@ function drawPortrait(ctx, rival, x, y, r, mood = 'idle', t = 0) {
   else { ctx.moveTo(-r * 0.11, r * 0.10 + bob); ctx.quadraticCurveTo(0, r * 0.15 + bob, r * 0.11, r * 0.08 + bob); }
   ctx.stroke();
   if (rival.blush) {
-    ctx.fillStyle = 'rgba(255,110,100,0.5)';
+    ctx.fillStyle = 'rgba(255,110,140,0.55)';
     for (const sx of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sx * r * 0.30, -r * 0.04 + bob, r * 0.09, r * 0.055, 0, 0, Math.PI * 2); ctx.fill(); }
   }
   // hats
@@ -288,31 +328,26 @@ function drawPortrait(ctx, rival, x, y, r, mood = 'idle', t = 0) {
     ctx.lineTo(r * 0.38, -r * 0.62 + bob);
     ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#96690a'; ctx.lineWidth = r * 0.03; ctx.stroke();
-    drawSuitShape(ctx, 'flame', 0, -r * 0.72 + bob, r * 0.11, '#ff5a1f');
+    drawSuitShape(ctx, 'flame', 0, -r * 0.72 + bob, r * 0.11, '#ff4d00');
   }
   ctx.restore();
 }
-// HUGE horizontal lantern life bar: glass tube, oil fill, flame, giant number.
-// Drawn inside a plate; (x,y) is the bar's top-left, w/h its size.
+// HUGE horizontal lantern life bar: glass tube, oil fill, flame on the front.
 function drawLanternBar(ctx, x, y, w, h, frac, oil, color, t, surgeReady) {
   const f = clamp(frac, 0, 1);
   ctx.save();
-  // warm glow behind the tube, brighter when surge is armed
   const glow = ctx.createRadialGradient(x + w / 2, y + h / 2, 8, x + w / 2, y + h / 2, w * 0.62);
-  const ga = (surgeReady ? 0.65 : 0.34) * (0.35 + 0.65 * f);
+  const ga = (surgeReady ? 0.7 : 0.38) * (0.35 + 0.65 * f);
   glow.addColorStop(0, `rgba(255,196,92,${ga})`); glow.addColorStop(1, 'rgba(255,196,92,0)');
   ctx.fillStyle = glow; ctx.fillRect(x - 40, y - 34, w + 80, h + 68);
-  // end caps
-  ctx.fillStyle = '#5a3410';
+  ctx.fillStyle = '#2a1060';
   rr(ctx, x - 12, y - 4, 20, h + 8, 7); ctx.fill();
   rr(ctx, x + w - 8, y - 4, 20, h + 8, 7); ctx.fill();
   ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.5;
   rr(ctx, x - 12, y - 4, 20, h + 8, 7); ctx.stroke();
   rr(ctx, x + w - 8, y - 4, 20, h + 8, 7); ctx.stroke();
-  // glass
   rr(ctx, x, y, w, h, h / 2);
-  ctx.fillStyle = 'rgba(255,243,214,0.62)'; ctx.fill();
-  // oil fill from the left with a wavy leading edge
+  ctx.fillStyle = 'rgba(255,243,214,0.55)'; ctx.fill();
   ctx.save();
   rr(ctx, x, y, w, h, h / 2); ctx.clip();
   const oilW = w * f;
@@ -323,139 +358,194 @@ function drawLanternBar(ctx, x, y, w, h, frac, oil, color, t, surgeReady) {
   ctx.fillStyle = '#ffe89a';
   ctx.beginPath();
   ctx.ellipse(x + oilW, y + h / 2, 7 + Math.sin(t * 4) * 1.8, h / 2, 0, 0, Math.PI * 2); ctx.fill();
-  // bubbles drifting in the oil
   ctx.fillStyle = 'rgba(255,255,255,0.65)';
   if (oilW > 40) for (let i = 0; i < 8; i++) {
     const bx = x + 14 + ((t * 30 + i * 53) % Math.max(20, oilW - 24));
     const by = y + 7 + ((i * 29) % Math.max(8, h - 14));
     ctx.beginPath(); ctx.arc(bx, by, 2.6, 0, Math.PI * 2); ctx.fill();
   }
-  // glass shine
   ctx.fillStyle = 'rgba(255,255,255,0.35)';
   rr(ctx, x + 8, y + 4, w - 16, h * 0.30, h * 0.15); ctx.fill();
   ctx.restore();
   rr(ctx, x, y, w, h, h / 2);
-  ctx.lineWidth = 3.5; ctx.strokeStyle = surgeReady ? '#fff3b0' : '#8a5a2b'; ctx.stroke();
-  // tick marks at quarters
-  ctx.strokeStyle = 'rgba(90,52,16,0.55)'; ctx.lineWidth = 2;
+  ctx.lineWidth = 3.5; ctx.strokeStyle = surgeReady ? '#fff3b0' : '#ffd94d'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(42,16,96,0.55)'; ctx.lineWidth = 2;
   for (let i = 1; i < 4; i++) {
     const tx = x + w * i / 4;
     ctx.beginPath(); ctx.moveTo(tx, y + 3); ctx.lineTo(tx, y + 11); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(tx, y + h - 11); ctx.lineTo(tx, y + h - 3); ctx.stroke();
   }
-  // flame riding the oil front
   if (f > 0.03) {
     const fl = 1 + Math.sin(t * 9) * 0.10;
     drawSuitShape(ctx, 'flame', x + oilW, y + h / 2, h * 0.52 * fl, '#ff7a1f');
   }
   ctx.restore();
 }
-// Full-bleed festival tavern: amber wall, windows, bunting, lanterns, giant felt.
-function drawTavern(ctx, t) {
-  const wall = ctx.createLinearGradient(0, 0, 0, H);
-  wall.addColorStop(0, '#b06e2c'); wall.addColorStop(0.45, '#c98a3c'); wall.addColorStop(1, '#7a4a1c');
-  ctx.fillStyle = wall; ctx.fillRect(0, 0, W, H);
-  // warm centre glow behind the rival
-  const cg = ctx.createRadialGradient(640, 210, 40, 640, 210, 620);
-  cg.addColorStop(0, 'rgba(255,228,160,0.60)'); cg.addColorStop(1, 'rgba(255,228,160,0)');
-  ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
-  // wall planks
-  ctx.strokeStyle = 'rgba(90,45,10,0.20)'; ctx.lineWidth = 2;
-  for (let x = 0; x <= W; x += 92) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 470); ctx.stroke(); }
-  // arched night windows, top corners
-  for (const wx of [150, 1130]) {
-    ctx.save();
+// One firework burst: radiating streaks + sparkle dots, gently pulsing.
+function drawFirework(ctx, x, y, r, color, t, phase) {
+  const pulse = 0.82 + 0.18 * Math.sin(t * 2.2 + phase);
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = color; ctx.lineCap = 'round';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + phase;
+    const inner = r * 0.34 * pulse, outer = r * pulse * (i % 2 ? 0.78 : 1);
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.moveTo(wx - 74, 300); ctx.lineTo(wx - 74, 150);
-    ctx.arc(wx, 150, 74, Math.PI, 0);
-    ctx.lineTo(wx + 74, 300); ctx.closePath();
-    const sky = ctx.createLinearGradient(0, 76, 0, 300);
-    sky.addColorStop(0, '#1d2b5c'); sky.addColorStop(1, '#3a4a8c');
-    ctx.fillStyle = sky; ctx.fill();
-    ctx.clip();
-    ctx.fillStyle = '#fff3d6';
-    ctx.beginPath(); ctx.arc(wx + 34, 128, 17, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2c3a72';
-    ctx.beginPath(); ctx.arc(wx + 44, 122, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    for (let i = 0; i < 14; i++) {
-      const sx = wx - 62 + ((i * 47) % 124), sy = 96 + ((i * 61) % 180);
-      const tw = 0.5 + 0.5 * Math.sin(t * 3 + i * 2.2);
-      ctx.globalAlpha = 0.35 + 0.65 * tw;
-      ctx.beginPath(); ctx.arc(sx, sy, 2.1, 0, Math.PI * 2); ctx.fill();
-    }
+    ctx.moveTo(x + Math.cos(a) * inner, y + Math.sin(a) * inner);
+    ctx.lineTo(x + Math.cos(a) * outer, y + Math.sin(a) * outer);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(a) * outer, y + Math.sin(a) * outer, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// Giant glowing paper lantern with ribs, caps, tassel and suit emblem.
+function drawPaperLantern(ctx, x, y, rx, ry, color, dark, shape, t, phase) {
+  const fl = 0.88 + 0.12 * Math.sin(t * 5 + phase);
+  const glow = ctx.createRadialGradient(x, y, 6, x, y, rx * 2.6);
+  glow.addColorStop(0, `rgba(255,200,100,${0.5 * fl})`); glow.addColorStop(1, 'rgba(255,200,100,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, rx * 2.6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,217,77,0.75)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x, y - ry - 46); ctx.lineTo(x, y - ry - 6); ctx.stroke();
+  const g = ctx.createRadialGradient(x - rx * 0.3, y - ry * 0.3, 6, x, y, ry * 1.15);
+  g.addColorStop(0, '#fff3d6'); g.addColorStop(0.35, color); g.addColorStop(1, dark);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,20,60,0.45)'; ctx.lineWidth = 2.2;
+  for (const k of [-0.72, -0.42, -0.14, 0.14, 0.42, 0.72]) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(3, rx * Math.cos(k * 1.25)), ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#2a1060';
+  rr(ctx, x - rx * 0.34, y - ry - 9, rx * 0.68, 13, 5); ctx.fill();
+  rr(ctx, x - rx * 0.34, y + ry - 4, rx * 0.68, 13, 5); ctx.fill();
+  ctx.strokeStyle = '#ffd94d'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(x, y + ry + 9); ctx.lineTo(x, y + ry + 34); ctx.stroke();
+  ctx.fillStyle = '#e91e63';
+  ctx.beginPath();
+  ctx.moveTo(x - 7, y + ry + 34); ctx.lineTo(x + 7, y + ry + 34); ctx.lineTo(x, y + ry + 58);
+  ctx.closePath(); ctx.fill();
+  drawSuitShape(ctx, shape, x, y, rx * 0.42 * fl, 'rgba(255,248,225,0.95)');
+}
+// Catenary string of coloured festival bulbs between two points.
+function drawStringLights(ctx, x0, x1, y0, sag, t, phase) {
+  const cols = ['#ff4d00', '#ffab00', '#e91e63', '#00e5ff', '#00c853', '#b388ff'];
+  ctx.strokeStyle = 'rgba(10,4,40,0.8)'; ctx.lineWidth = 2.4;
+  ctx.beginPath(); ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo((x0 + x1) / 2, y0 + sag * 2, x1, y0); ctx.stroke();
+  const n = Math.max(6, Math.round((x1 - x0) / 52));
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const fx = x0 + u * (x1 - x0);
+    const fy = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * (y0 + sag * 2) + u * u * y0;
+    const col = cols[(i + phase) % cols.length];
+    const tw = 0.75 + 0.25 * Math.sin(t * 4 + i * 1.7 + phase);
+    const glow = ctx.createRadialGradient(fx, fy + 9, 1, fx, fy + 9, 17);
+    glow.addColorStop(0, col); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.globalAlpha = 0.55 * tw;
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(fx, fy + 9, 17, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.restore();
-    ctx.lineWidth = 9; ctx.strokeStyle = '#6b3f14';
-    ctx.beginPath();
-    ctx.moveTo(wx - 74, 300); ctx.lineTo(wx - 74, 150);
-    ctx.arc(wx, 150, 74, Math.PI, 0);
-    ctx.lineTo(wx + 74, 300); ctx.stroke();
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(wx, 78); ctx.lineTo(wx, 300); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(wx - 74, 212); ctx.lineTo(wx + 74, 212); ctx.stroke();
-  }
-  // bunting swags in the top corners
-  const flagCols = ['#ff5a1f', '#0f8fe0', '#22b84f', '#ffb400', '#c2189e'];
-  for (const [x0, x1, y0, sag] of [[-10, 470, 58, 40], [810, 1290, 58, 40]]) {
-    ctx.strokeStyle = 'rgba(70,38,8,0.7)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(x0, y0);
-    ctx.quadraticCurveTo((x0 + x1) / 2, y0 + sag * 2, x1, y0); ctx.stroke();
-    for (let i = 0; i < 8; i++) {
-      const u = (i + 0.5) / 8;
-      const fx = x0 + u * (x1 - x0);
-      const fy = (1 - u) * (1 - u) * y0 + 2 * (1 - u) * u * (y0 + sag * 2) + u * u * y0;
-      ctx.fillStyle = flagCols[i % 5];
-      ctx.beginPath();
-      ctx.moveTo(fx - 16, fy); ctx.lineTo(fx + 16, fy); ctx.lineTo(fx, fy + 32);
-      ctx.closePath(); ctx.fill();
-    }
-  }
-  // hanging paper lanterns flanking the rival
-  for (const [lx, ly, col, ph] of [[392, 118, '#ff8c42', 0], [888, 118, '#ffb400', 2.4]]) {
-    ctx.strokeStyle = 'rgba(70,38,8,0.8)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(lx, 46); ctx.lineTo(lx, ly - 32); ctx.stroke();
-    const fl = 0.85 + 0.15 * Math.sin(t * 6 + ph);
-    const glow = ctx.createRadialGradient(lx, ly, 4, lx, ly, 110);
-    glow.addColorStop(0, `rgba(255,200,100,${0.55 * fl})`); glow.addColorStop(1, 'rgba(255,200,100,0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx, ly, 110, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(lx, ly, 31, 37, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(140,60,0,0.55)'; ctx.lineWidth = 2;
-    for (const k of [-0.6, -0.3, 0, 0.3, 0.6]) {
-      ctx.beginPath(); ctx.ellipse(lx, ly, Math.max(3, 31 * Math.cos(k * 1.4)), 37, 0, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.fillStyle = '#7a4a1c';
-    ctx.fillRect(lx - 12, ly - 41, 24, 8); ctx.fillRect(lx - 12, ly + 33, 24, 8);
-    drawSuitShape(ctx, 'flame', lx, ly, 13 * fl, '#fff3d6');
+    ctx.beginPath(); ctx.arc(fx, fy + 9, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(fx - 1.6, fy + 7.2, 1.7, 0, Math.PI * 2); ctx.fill();
   }
-  // giant table: polished wood rim + bright teal felt filling the lower frame
-  ctx.fillStyle = '#8a5a24';
-  ctx.beginPath(); ctx.ellipse(W / 2, 782, 920, 502, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#a86e2e';
-  ctx.beginPath(); ctx.ellipse(W / 2, 776, 890, 486, 0, 0, Math.PI * 2); ctx.fill();
-  const felt = ctx.createRadialGradient(W / 2, 420, 70, W / 2, 620, 780);
-  felt.addColorStop(0, '#19ab80'); felt.addColorStop(0.6, '#0e7d63'); felt.addColorStop(1, '#085741');
-  ctx.fillStyle = felt;
-  ctx.beginPath(); ctx.ellipse(W / 2, 772, 856, 468, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,217,77,0.45)';
-  ctx.beginPath(); ctx.ellipse(W / 2, 772, 792, 430, 0, 0, Math.PI * 2); ctx.stroke();
-  // big faint flame watermark at the table heart
-  ctx.globalAlpha = 0.13;
-  drawSuitShape(ctx, 'flame', 640, 430, 150, '#ffffff');
+}
+// Full-frame festival night: indigo sky, fireworks, giant lanterns, string
+// lights, confetti, and a round gold-trimmed stage the duel is played on.
+function drawFestival(ctx, t) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#0d0633');
+  sky.addColorStop(0.42, '#24106b');
+  sky.addColorStop(0.72, '#4a1470');
+  sky.addColorStop(1, '#6d1b5e');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+  // stars
+  for (let i = 0; i < 90; i++) {
+    const sx = (i * 173 + 41) % W, sy = (i * 97 + 23) % 430;
+    const tw = 0.4 + 0.6 * Math.abs(Math.sin(t * 1.8 + i * 2.3));
+    ctx.globalAlpha = tw;
+    ctx.fillStyle = i % 5 === 0 ? '#ffe082' : '#ffffff';
+    ctx.beginPath(); ctx.arc(sx, sy, i % 7 === 0 ? 2.4 : 1.5, 0, Math.PI * 2); ctx.fill();
+  }
   ctx.globalAlpha = 1;
-  // coin stacks + mugs on the felt, clear of the arena
-  for (const [cx, cy, n] of [[318, 496, 4], [962, 496, 5]]) {
-    for (let i = 0; i < n; i++) {
-      ctx.fillStyle = i % 2 ? '#e8a91c' : '#ffd94d';
-      ctx.beginPath(); ctx.ellipse(cx, cy - i * 5, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(140,90,0,0.6)'; ctx.lineWidth = 1.4; ctx.stroke();
-    }
+  // crescent moon, top centre-right behind the string lights
+  ctx.fillStyle = '#fff3d6';
+  ctx.beginPath(); ctx.arc(1032, 92, 30, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#180a4d';
+  ctx.beginPath(); ctx.arc(1046, 82, 26, 0, Math.PI * 2); ctx.fill();
+  // fireworks in the corners
+  drawFirework(ctx, 118, 128, 74, '#ff5ca8', t, 0);
+  drawFirework(ctx, 1172, 150, 84, '#00e5ff', t, 2.1);
+  drawFirework(ctx, 640, 84, 52, '#ffd94d', t, 4.0);
+  drawFirework(ctx, 330, 70, 40, '#8ff0ae', t, 1.2);
+  drawFirework(ctx, 950, 66, 42, '#b388ff', t, 3.3);
+  // distant festival rooftops / stall silhouettes along the horizon
+  ctx.fillStyle = 'rgba(16,6,48,0.85)';
+  for (const [hx, hw, hh] of [[-20, 210, 120], [150, 150, 84], [980, 150, 92], [1100, 210, 128]]) {
+    ctx.fillRect(hx, 470 - hh, hw, hh + 250);
+    ctx.beginPath();
+    ctx.moveTo(hx - 12, 470 - hh); ctx.lineTo(hx + hw / 2, 470 - hh - 52); ctx.lineTo(hx + hw + 12, 470 - hh);
+    ctx.closePath(); ctx.fill();
   }
-  for (const mx of [252, 988]) {
-    ctx.fillStyle = '#b06a28'; rr(ctx, mx, 452, 40, 48, 7); ctx.fill();
-    ctx.fillStyle = '#fff3d6'; ctx.beginPath(); ctx.ellipse(mx + 20, 454, 21, 8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#b06a28'; ctx.lineWidth = 7;
-    ctx.beginPath(); ctx.arc(mx + (mx < 640 ? -5 : 45), 476, 13, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,190,90,0.95)';
+  for (let i = 0; i < 22; i++) {
+    const wx = (i * 211 + 60) % W;
+    if (wx > 300 && wx < 980) continue;
+    ctx.fillRect(wx, 400 + ((i * 53) % 90), 13, 17);
   }
+  // round festival stage: radial magenta/violet stripes, gold rings
+  const stageY = 700;
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(640, stageY, 760, 430, 0, 0, Math.PI * 2); ctx.clip();
+  for (let i = 0; i < 24; i++) {
+    ctx.fillStyle = i % 2 ? '#5e1668' : '#7b1a5e';
+    ctx.beginPath();
+    ctx.moveTo(640, stageY);
+    ctx.arc(640, stageY, 820, (i / 24) * Math.PI * 2, ((i + 1) / 24) * Math.PI * 2);
+    ctx.closePath(); ctx.fill();
+  }
+  const stageGlow = ctx.createRadialGradient(640, 400, 60, 640, 520, 720);
+  stageGlow.addColorStop(0, 'rgba(255,205,110,0.42)');
+  stageGlow.addColorStop(0.55, 'rgba(255,120,170,0.16)');
+  stageGlow.addColorStop(1, 'rgba(20,4,60,0.30)');
+  ctx.fillStyle = stageGlow; ctx.fillRect(0, 240, W, H - 240);
+  ctx.restore();
+  ctx.lineWidth = 7; ctx.strokeStyle = '#ffd94d';
+  ctx.beginPath(); ctx.ellipse(640, stageY, 760, 430, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,243,176,0.75)';
+  ctx.beginPath(); ctx.ellipse(640, stageY, 716, 402, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 2.4; ctx.strokeStyle = 'rgba(255,217,77,0.4)';
+  ctx.beginPath(); ctx.ellipse(640, stageY, 560, 312, 0, 0, Math.PI * 2); ctx.stroke();
+  // giant paper lanterns flanking the stage
+  drawPaperLantern(ctx, 72, 330, 56, 76, '#ff8c42', '#c33d00', 'flame', t, 0);
+  drawPaperLantern(ctx, 1208, 330, 56, 76, '#ff5ca8', '#ad1457', 'spark', t, 2.4);
+  drawPaperLantern(ctx, 128, 512, 38, 52, '#00bcd4', '#006064', 'wave', t, 4.1);
+  drawPaperLantern(ctx, 1152, 512, 38, 52, '#66bb6a', '#1b5e20', 'leaf', t, 1.3);
+  // string lights swagged across the top and mid-frame
+  drawStringLights(ctx, -20, 430, 44, 34, t, 0);
+  drawStringLights(ctx, 850, 1300, 44, 34, t, 3);
+  drawStringLights(ctx, -20, 330, 196, 26, t, 2);
+  drawStringLights(ctx, 950, 1300, 196, 26, t, 5);
+  // drifting confetti over the whole festival
+  const confCols = ['#ffd94d', '#ff5ca8', '#00e5ff', '#8ff0ae', '#ff8c42', '#b388ff'];
+  for (let i = 0; i < 46; i++) {
+    const cx = (i * 173 + Math.sin(t * 0.9 + i * 1.7) * 26 + W) % W;
+    const cy = (i * 89 + t * 34) % (H + 30) - 15;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(t * 2 + i * 1.3);
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = confCols[i % confCols.length];
+    ctx.fillRect(-5, -2.4, 10, 4.8);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
 }
