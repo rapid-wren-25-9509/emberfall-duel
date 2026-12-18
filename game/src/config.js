@@ -1,5 +1,5 @@
 // EMBERFALL DUEL — shared constants: canvas, suits, palette, layout.
-// v2 overhaul: brighter amber/cream/teal festival palette, oversized cards.
+// v3 overhaul: full-bleed table, no side panels, giant cards everywhere.
 'use strict';
 const W = 1280, H = 720;
 // Four original suits, told apart by colour AND shape. Colours pop on cream.
@@ -30,9 +30,11 @@ const MEDALS = ['First Flame','Trickster','Combo x4','Trump Tamer','Power Play',
   'Ladder Climber','Bracket Winner','Night Owl','Full Lantern','Comeback','Lantern Lord'];
 const HAND_SIZE = 6;
 const START_OIL = 40;
-const CARD_W = 140, CARD_H = 196;      // player hand cards: OVERSIZED, thumbnail-legible
-const ARENA_W = 176, ARENA_H = 246;    // trick arena cards: dramatic clash size
-const ARENA_Y = 348;                   // arena centre line
+const CARD_W = 168, CARD_H = 235;      // player hand cards: GIANT, full-width fan
+const ARENA_W = 192, ARENA_H = 269;    // trick arena cards: giant clash size
+const ARENA_Y = 356;                   // arena centre line
+const ARENA_PX = 516, ARENA_RX = 764;  // arena card centres (player / rival)
+const BACK_W = 100, BACK_H = 140;      // rival hand backs fanned behind rival
 const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;

@@ -1,5 +1,5 @@
 // EMBERFALL DUEL — game state, duel flow, input, animation loop, staged shots.
-// v2 overhaul: huge rival, vertical lantern gauges, glowing arena, Lantern Surge.
+// v3 overhaul: full-bleed table, rival centre-top, giant arena + hand cards.
 'use strict';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -66,11 +66,19 @@ function startDuel(keepOil = false) {
   AudioSys.deal();
 }
 function handPos(i, n) {
-  const spacing = 130;
+  const spacing = 178;
   const x = 640 + (i - (n - 1) / 2) * spacing;
-  const lift = G.hoverCard === i && G.phase === 'await' ? 30 : 0;
-  const arc = Math.abs(i - (n - 1) / 2) * 6;
-  return { x, y: 604 + arc - lift, rot: (i - (n - 1) / 2) * 0.05 };
+  const lift = G.hoverCard === i && G.phase === 'await' ? 36 : 0;
+  const arc = Math.abs(i - (n - 1) / 2) * 7;
+  return { x, y: 606 + arc - lift, rot: (i - (n - 1) / 2) * 0.045 };
+}
+// Rival hand backs fanned behind/above the centre-top portrait.
+function backPos(i, n) {
+  return {
+    x: 640 + (i - (n - 1) / 2) * 138,
+    y: 100 + Math.abs(i - (n - 1) / 2) * 13,
+    rot: (i - (n - 1) / 2) * 0.10,
+  };
 }
 function playPlayerCard(i) {
   if (G.phase !== 'await' || i < 0 || i >= G.playerHand.length) return;
@@ -78,7 +86,7 @@ function playPlayerCard(i) {
   G.playerCard = card;
   G.playedHistory.push(card);
   const p = handPos(i, G.playerHand.length + 1);
-  G.flyers.push({ card, x: p.x, y: p.y, tx: 548, ty: ARENA_Y, t: 0, faceUp: true, w: CARD_W, h: CARD_H, tw: ARENA_W, th: ARENA_H });
+  G.flyers.push({ card, x: p.x, y: p.y, tx: ARENA_PX, ty: ARENA_Y, t: 0, faceUp: true, w: CARD_W, h: CARD_H, tw: ARENA_W, th: ARENA_H });
   G.phase = 'rivalThink'; G.phaseT = 0.85;
   AudioSys.snap();
   if (card.kind === 'power') { AudioSys.power(); callout(POWER_BY_ID[card.power].name + '!', '#ffe3ff'); unlockMedal(4); }
@@ -88,8 +96,8 @@ function rivalPlay() {
   const i = rivalChoose(G.rivalHand, G.playerCard, G.trump, G.rival, rng);
   const card = G.rivalHand.splice(i, 1)[0];
   G.rivalCard = card;
-  const bx = 640 + (i - 2.5) * 88;
-  G.flyers.push({ card, x: bx, y: 130, tx: 732, ty: ARENA_Y, t: 0, faceUp: false, flipAt: 0.45, w: 82, h: 116, tw: ARENA_W, th: ARENA_H });
+  const bp = backPos(i, G.rivalHand.length + 1);
+  G.flyers.push({ card, x: bp.x, y: bp.y, tx: ARENA_RX, ty: ARENA_Y, t: 0, faceUp: false, flipAt: 0.45, w: BACK_W, h: BACK_H, tw: ARENA_W, th: ARENA_H });
   G.phase = 'resolve'; G.phaseT = 1.55;
   AudioSys.flip();
   if (card.kind === 'power' && card.power === 'peek') callout('RIVAL PEEKS!', '#d6f0ff');
@@ -108,7 +116,7 @@ function resolveCurrentTrick() {
     if (G.surgeReady) {
       dmg += 8; G.score += 400; G.surge = 0; G.surgeReady = false;
       callout('⚡ SURGE! +400', '#fff3b0');
-      burst(928, 300, '#ffd94d', 44);
+      burst(1128, 272, '#ffd94d', 44);
       AudioSys.power();
     } else {
       G.surge = Math.min(100, G.surge + 16 + G.combo * 4);
@@ -118,7 +126,7 @@ function resolveCurrentTrick() {
     G.score += dmg * 10 * Math.max(1, G.combo);
     callout(G.combo > 1 ? `TRICK WON! COMBO x${G.combo}` : 'TRICK WON!', '#ffffff');
     G.rivalMood = 'hurt'; G.moodT = 1.4;
-    burst(732, ARENA_Y, '#ffb347', 34);
+    burst(ARENA_RX, ARENA_Y, '#ffb347', 34);
     burst(640, ARENA_Y - 60, '#ffd94d', 20);
     AudioSys.win(G.combo);
     if (G.combo >= 4) unlockMedal(2);
@@ -132,7 +140,7 @@ function resolveCurrentTrick() {
     callout('TRICK LOST!', '#ffe0d6');
     G.rivalMood = 'happy'; G.moodT = 1.4;
     G.shake = 0.35;
-    burst(548, ARENA_Y, '#a5e0ff', 22);
+    burst(ARENA_PX, ARENA_Y, '#a5e0ff', 22);
     AudioSys.lose();
   } else {
     callout('TIED TRICK!', '#fff3d6');
@@ -185,80 +193,65 @@ function nextDuel() {
   } else G.rivalIdx = Math.floor(rng() * 8);
   startDuel();
 }
-// ---------- drawing the duel ----------
+// ---------- drawing the duel: full-bleed table, no side panels ----------
 function drawDuel(t) {
   drawTavern(ctx, t);
-  drawTopBar(ctx, G);
-  drawRivalPanel(ctx, G, t);
-  drawRightPanel(ctx, G, t);
-  // rival hand backs (or faces while peeked), big across the top centre
+  // rival hand backs fanned behind/above the portrait (faces while peeked)
   const rn = G.rivalHand.length;
   for (let i = 0; i < rn; i++) {
-    const x = 640 + (i - (rn - 1) / 2) * 88, y = 130;
-    const rot = (i - (rn - 1) / 2) * 0.055;
-    if (G.peekT > 0) drawCardFace(ctx, G.rivalHand[i], x, y, 82, 116,
-      { rot, trump: G.rivalHand[i].kind === 'suit' && G.rivalHand[i].suit === G.trump });
-    else drawCardBack(ctx, x, y, 82, 116, rot);
+    const bp = backPos(i, rn);
+    if (G.peekT > 0) drawCardFace(ctx, G.rivalHand[i], bp.x, bp.y, BACK_W, BACK_H,
+      { rot: bp.rot, trump: G.rivalHand[i].kind === 'suit' && G.rivalHand[i].suit === G.trump });
+    else drawCardBack(ctx, bp.x, bp.y, BACK_W, BACK_H, bp.rot);
   }
-  if (G.peekT > 0) textShadow(ctx, '👁 PEEKED!', 640, 76, 18, '#d6f0ff');
-  // glowing trick arena circle
-  const ag = ctx.createRadialGradient(640, ARENA_Y, 30, 640, ARENA_Y, 300);
-  ag.addColorStop(0, 'rgba(255,230,160,0.50)');
-  ag.addColorStop(0.7, 'rgba(255,190,90,0.20)');
+  // rival LARGE centre-top, facing the player across the table
+  drawPortrait(ctx, G.rival, 640, 142, 88, G.rivalMood, t);
+  if (G.peekT > 0) textShadow(ctx, '👁 PEEKED!', 640, 244, 19, '#d6f0ff');
+  // glowing trick arena on the felt
+  const ag = ctx.createRadialGradient(640, ARENA_Y, 30, 640, ARENA_Y, 330);
+  ag.addColorStop(0, 'rgba(255,232,165,0.55)');
+  ag.addColorStop(0.7, 'rgba(255,190,90,0.22)');
   ag.addColorStop(1, 'rgba(255,190,90,0)');
   ctx.fillStyle = ag;
-  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 300, 196, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 330, 205, 0, 0, Math.PI * 2); ctx.fill();
   ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
-  ctx.strokeStyle = 'rgba(255,217,77,0.85)';
-  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 262, 168, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,217,77,0.9)';
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 292, 176, 0, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 244, 154, 0, 0, Math.PI * 2); ctx.stroke();
-  // faint suit watermarks around the arena rim
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 274, 162, 0, 0, Math.PI * 2); ctx.stroke();
+  // suit watermarks riding the arena rim
   SUITS.forEach((s, i) => {
     const a = i * Math.PI / 2 + Math.PI / 4 + t * 0.04;
-    ctx.globalAlpha = 0.5;
-    drawSuitShape(ctx, s.shape, 640 + Math.cos(a) * 262, ARENA_Y + Math.sin(a) * 168, 17, s.light);
+    ctx.globalAlpha = 0.55;
+    drawSuitShape(ctx, s.shape, 640 + Math.cos(a) * 292, ARENA_Y + Math.sin(a) * 176, 18, s.light);
     ctx.globalAlpha = 1;
   });
-  // arena slots
-  for (const x of [548, 732]) {
+  // arena slots for the two GIANT played cards
+  for (const x of [ARENA_PX, ARENA_RX]) {
     rr(ctx, x - ARENA_W / 2, ARENA_Y - ARENA_H / 2, ARENA_W, ARENA_H, 16);
     ctx.fillStyle = 'rgba(0,60,45,0.35)'; ctx.fill();
-    ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeStyle = 'rgba(255,243,176,0.8)'; ctx.stroke();
+    ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeStyle = 'rgba(255,243,176,0.85)'; ctx.stroke();
     ctx.setLineDash([]);
   }
-  // vertical lantern life gauges flanking the arena
-  drawVerticalLantern(ctx, 352, 158, 276, G.rivalOil / G.rivalOilMax, G.rivalOil,
-    'RIVAL LANTERN', '#ff5a1f', t, false);
-  drawVerticalLantern(ctx, 928, 158, 276, G.playerOil / G.playerOilMax, G.playerOil,
-    'YOUR LANTERN', '#22b84f', t, G.surgeReady);
-  // played cards
   const flying = new Set(G.flyers.map(f => f.card));
   if (G.playerCard && !flying.has(G.playerCard))
-    drawCardFace(ctx, G.playerCard, 548, ARENA_Y, ARENA_W, ARENA_H,
+    drawCardFace(ctx, G.playerCard, ARENA_PX, ARENA_Y, ARENA_W, ARENA_H,
       { trump: G.playerCard.kind === 'suit' && G.playerCard.suit === G.trump, glow: G.phase === 'resolve' });
   if (G.rivalCard && !flying.has(G.rivalCard))
-    drawCardFace(ctx, G.rivalCard, 732, ARENA_Y, ARENA_W, ARENA_H,
+    drawCardFace(ctx, G.rivalCard, ARENA_RX, ARENA_Y, ARENA_W, ARENA_H,
       { trump: G.rivalCard.kind === 'suit' && G.rivalCard.suit === G.trump });
   // VS badge over the clash
   const vsPulse = 1 + Math.sin(t * 4) * 0.05;
   ctx.save(); ctx.translate(640, ARENA_Y); ctx.scale(vsPulse, vsPulse);
-  ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2);
-  const vg = ctx.createRadialGradient(-10, -12, 4, 0, 0, 38);
+  ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2);
+  const vg = ctx.createRadialGradient(-11, -13, 4, 0, 0, 42);
   vg.addColorStop(0, '#ff7a1f'); vg.addColorStop(1, '#a82e04');
   ctx.fillStyle = vg; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-  textShadow(ctx, 'VS', 0, 1, 30, '#ffffff');
+  textShadow(ctx, 'VS', 0, 1, 33, '#ffffff');
   ctx.restore();
-  // prompt / trick chip between arena and hand
-  if (G.phase === 'await') {
-    rr(ctx, 520, 492, 240, 34, 17);
-    ctx.fillStyle = 'rgba(64,32,8,0.9)'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-    text(ctx, `▼ TRICK ${G.trickNo} — pick a card ▼`, 640, 509, 16, '#ffd94d');
-  }
-  // player hand fan, oversized
+  // player hand: GIANT cards fanned across the full width
   const n = G.playerHand.length;
   G.playerHand.forEach((card, i) => {
     const p = handPos(i, n);
@@ -267,11 +260,11 @@ function drawDuel(t) {
       trump: card.kind === 'suit' && card.suit === G.trump,
       dim: G.phase !== 'await',
     });
-    // keyboard slot number
-    ctx.beginPath(); ctx.arc(p.x - CARD_W / 2 + 16, p.y + CARD_H / 2 - 14, 12, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(64,32,8,0.9)'; ctx.fill();
+    // keyboard slot number, clear of the bottom plates
+    ctx.beginPath(); ctx.arc(p.x - CARD_W / 2 + 17, p.y - CARD_H / 2 + 42, 13, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(64,32,8,0.92)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-    text(ctx, String(i + 1), p.x - CARD_W / 2 + 16, p.y + CARD_H / 2 - 13.5, 13, '#ffd94d');
+    text(ctx, String(i + 1), p.x - CARD_W / 2 + 17, p.y - CARD_H / 2 + 42.5, 14, '#ffd94d');
   });
   // flyers (sliding / flipping cards)
   for (const f of G.flyers) {
@@ -285,6 +278,22 @@ function drawDuel(t) {
     if (faceUp) drawCardFace(ctx, f.card, x, y, w, h, { trump: f.card.kind === 'suit' && f.card.suit === G.trump });
     else drawCardBack(ctx, x, y, w, h);
     ctx.restore();
+  }
+  // band plates, edge strips, corner badges, bottom plates, top bar
+  drawRivalPlate(ctx, G, t);
+  drawIntentPlate(ctx, G, t);
+  drawLadderStrip(ctx, G, t);
+  drawPowerStrip(ctx, G, t);
+  drawComboBadge(ctx, G, t);
+  drawSurgeBadge(ctx, G, t);
+  drawBottomPlates(ctx, G, t);
+  drawTopBar(ctx, G);
+  // prompt chip on the arena/hand seam while awaiting a play
+  if (G.phase === 'await') {
+    rr(ctx, 505, 484, 270, 36, 18);
+    ctx.fillStyle = 'rgba(64,32,8,0.92)'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+    text(ctx, `▼ TRICK ${G.trickNo} — pick a card ▼`, 640, 502, 17, '#ffd94d');
   }
   drawParticles(ctx, G);
   drawCallout(ctx, G, t);
@@ -412,7 +421,7 @@ function stageShot(name) {
     G.phase = 'resolve'; G.phaseT = 999;
     G.callout = 'TRICK WON! COMBO x4'; G.calloutColor = '#ffffff'; G.calloutT = 1.35;
     G.rivalMood = 'hurt';
-    burst(732, ARENA_Y, '#ffb347', 38); burst(640, ARENA_Y - 70, '#ffd94d', 26);
+    burst(ARENA_RX, ARENA_Y, '#ffb347', 38); burst(640, ARENA_Y - 70, '#ffd94d', 26);
   } else if (name === 'power') {
     G.rivalIdx = 6; G.duelNo = 7;
     G.beaten = [true, true, true, true, true, true, false, false];
@@ -432,7 +441,7 @@ function stageShot(name) {
     G.playerOil = 26; G.rivalOil = 18; G.score = 3240; G.best = 6120;
     G.phase = 'resolve'; G.phaseT = 999;
     G.callout = 'REVERSE!'; G.calloutColor = '#ffe3ff'; G.calloutT = 1.35;
-    burst(548, ARENA_Y, '#e8b4ff', 34);
+    burst(ARENA_PX, ARENA_Y, '#e8b4ff', 34);
   } else if (name === 'win') {
     G.rivalIdx = 7; G.duelNo = 8;
     G.beaten = [true, true, true, true, true, true, true, true];

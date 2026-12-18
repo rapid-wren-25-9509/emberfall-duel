@@ -1,5 +1,6 @@
-// HUD for the duel: top bar + trump banner, huge rival panel, combo/surge panel.
-// v2: rival portrait dominates the left, Lantern Surge meter on the right.
+// HUD for the duel, v3 full-bleed: slim top bar, rival band plates flanking the
+// centre-top portrait, thin edge strips (ladder / power), big corner badges
+// (combo / surge), bottom lantern + score plates. No side panels.
 'use strict';
 function panel(ctx, x, y, w, h) {
   rr(ctx, x, y, w, h, 16);
@@ -20,137 +21,177 @@ function drawButton(ctx, G, id, x, y, w, h, label, sub = null, accent = '#e08a00
   G.buttons.push({ id, x, y, w, h });
 }
 function drawTopBar(ctx, G) {
-  const g = ctx.createLinearGradient(0, 0, 0, 56);
+  const g = ctx.createLinearGradient(0, 0, 0, 46);
   g.addColorStop(0, '#6b3a10'); g.addColorStop(1, '#4a2608');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 56);
-  ctx.fillStyle = '#ffd94d'; ctx.fillRect(0, 56, W, 3);
-  drawSuitShape(ctx, 'flame', 36, 28, 19, '#ff8c42');
-  textShadow(ctx, 'EMBERFALL DUEL', 62, 28, 25, '#ffd94d', 'left');
-  // mode pill
-  rr(ctx, 332, 12, 176, 32, 16);
-  ctx.fillStyle = 'rgba(255,217,77,0.18)'; ctx.fill();
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 46);
+  ctx.fillStyle = '#ffd94d'; ctx.fillRect(0, 46, W, 3);
+  drawSuitShape(ctx, 'flame', 34, 23, 17, '#ff8c42');
+  textShadow(ctx, 'EMBERFALL DUEL', 58, 23, 24, '#ffd94d', 'left');
+  // mode + duel/trick pill, centre-left
+  rr(ctx, 330, 7, 330, 32, 16);
+  ctx.fillStyle = 'rgba(255,217,77,0.16)'; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,217,77,0.75)'; ctx.stroke();
-  text(ctx, G.modeName, 420, 28, 16, '#ffe3b3');
-  textShadow(ctx, `SCORE ${G.score}`, 640, 28, 26, '#ffffff');
-  text(ctx, `BEST ${G.best}`, 798, 28, 15, '#e8d5ae');
+  text(ctx, `${G.modeName} · DUEL ${G.duelNo} · TRICK ${G.trickNo}`, 495, 23, 16, '#ffe3b3');
+  text(ctx, `tricks ${G.tricksWon}–${G.tricksLost}`, 740, 23, 16, '#e8d5ae');
   // TRUMP banner pill — big, suit-coloured, unmissable
   const tr = SUIT_BY_ID[G.trump];
-  rr(ctx, 884, 6, 292, 44, 22);
+  rr(ctx, 884, 3, 292, 40, 20);
   const tg = ctx.createLinearGradient(884, 0, 1176, 0);
   tg.addColorStop(0, tr.dark); tg.addColorStop(0.5, tr.color); tg.addColorStop(1, tr.dark);
   ctx.fillStyle = tg; ctx.fill();
   ctx.lineWidth = 3; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
-  textShadow(ctx, 'TRUMP', 958, 28, 19, '#ffffff');
-  drawSuitShape(ctx, tr.shape, 1032, 28, 17, '#ffffff');
-  textShadow(ctx, tr.name.toUpperCase(), 1058, 28, 23, '#ffffff', 'left');
-  text(ctx, G.muted ? 'M: unmute' : 'M: mute', 1258, 28, 13, '#d8c39a', 'right');
+  textShadow(ctx, 'TRUMP', 956, 23, 18, '#ffffff');
+  drawSuitShape(ctx, tr.shape, 1028, 23, 15, '#ffffff');
+  textShadow(ctx, tr.name.toUpperCase(), 1054, 23, 22, '#ffffff', 'left');
+  text(ctx, G.muted ? 'M: unmute' : 'M: mute', 1258, 23, 13, '#d8c39a', 'right');
 }
-// LEFT: the rival, HUGE — portrait, nameplate, speech bubble, ladder strip.
-function drawRivalPanel(ctx, G, t) {
+// LEFT plate of the rival band: nameplate + HUGE horizontal rival lantern bar.
+function drawRivalPlate(ctx, G, t) {
   const r = G.rival;
-  panel(ctx, 10, 68, 292, 466);
   const fav = SUIT_BY_ID[r.suit];
-  // favoured-suit ribbon across the panel top
+  panel(ctx, 84, 58, 404, 122);
   ctx.save();
-  rr(ctx, 10, 68, 292, 466, 16); ctx.clip();
-  ctx.fillStyle = fav.color; ctx.fillRect(10, 68, 292, 34);
+  rr(ctx, 84, 58, 404, 122, 16); ctx.clip();
+  ctx.fillStyle = fav.color; ctx.fillRect(84, 58, 404, 30);
   ctx.restore();
-  textShadow(ctx, `★ RIVAL KEEPER ${G.rivalIdx + 1} OF 8 ★`, 156, 85, 16, '#ffffff');
-  drawPortrait(ctx, r, 156, 222, 108, G.rivalMood, t);
-  textShadow(ctx, r.name, 156, 354, 27, '#ffd94d');
-  text(ctx, r.title, 156, 380, 16, '#ffe3b3');
-  // favours chip
-  rr(ctx, 76, 394, 160, 30, 15);
+  textShadow(ctx, `★ RIVAL KEEPER ${G.rivalIdx + 1} OF 8 ★`, 286, 73, 15.5, '#ffffff');
+  ctx.font = `bold 34px ${FONT}`;
+  const nameSize = Math.min(34, 34 * 372 / Math.max(1, ctx.measureText(r.name).width));
+  textShadow(ctx, r.name, 286, 110, nameSize, '#ffd94d');
+  text(ctx, 'RIVAL LANTERN', 108, 140, 13, '#ffe3b3', 'left');
+  drawLanternBar(ctx, 108, 148, 282, 26, G.rivalOil / G.rivalOilMax, G.rivalOil, '#ff5a1f', t, false);
+  textShadow(ctx, String(Math.max(0, Math.ceil(G.rivalOil))), 442, 152, 46, '#ffffff');
+}
+// RIGHT plate of the rival band: speech bubble quote, intent tell, favours chip.
+function drawIntentPlate(ctx, G, t) {
+  const r = G.rival;
+  const fav = SUIT_BY_ID[r.suit];
+  panel(ctx, 792, 58, 404, 122);
+  rr(ctx, 812, 72, 364, 46, 14);
+  ctx.fillStyle = '#fff8ea'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(958, 118); ctx.lineTo(980, 134); ctx.lineTo(1002, 118); ctx.closePath();
+  ctx.fillStyle = '#fff8ea'; ctx.fill();
+  ctx.font = `bold 19px ${FONT}`;
+  const q = `“${r.quote}”`;
+  const qSize = Math.min(19, 19 * 340 / Math.max(1, ctx.measureText(q).width));
+  text(ctx, q, 994, 95, qSize, '#5a3410');
+  textShadow(ctx, `${G.intent.icon} ${G.intent.label}`, 824, 148, 19, '#ffd94d', 'left');
+  // favours chip, right-aligned in the plate
+  rr(ctx, 1042, 132, 134, 32, 16);
   ctx.fillStyle = fav.dark; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = fav.light; ctx.stroke();
-  drawSuitShape(ctx, fav.shape, 98, 409, 12, '#ffffff');
-  text(ctx, `favours ${fav.name}`, 116, 409, 15, '#ffffff', 'left');
-  // speech bubble: quote + readable intent tell
-  rr(ctx, 28, 434, 256, 52, 14);
-  ctx.fillStyle = '#fff8ea'; ctx.fill();
-  ctx.beginPath(); ctx.moveTo(140, 434); ctx.lineTo(156, 418); ctx.lineTo(172, 434); ctx.closePath();
-  ctx.fillStyle = '#fff8ea'; ctx.fill();
-  text(ctx, `“${r.quote}”`, 156, 450, 14.5, '#5a3410');
-  text(ctx, `${G.intent.icon} ${G.intent.label}`, 156, 471, 15, fav.dark);
-  // keeper ladder: 8 mini portraits
-  text(ctx, 'KEEPER LADDER', 156, 496, 12.5, '#ffd94d');
+  drawSuitShape(ctx, fav.shape, 1062, 148, 11, '#ffffff');
+  text(ctx, `favours ${fav.name}`, 1078, 148, 13.5, '#ffffff', 'left');
+}
+// LEFT edge strip: the 8-keeper ladder as mini portraits.
+function drawLadderStrip(ctx, G, t) {
+  text(ctx, 'LADDER', 38, 68, 11.5, '#ffe3b3');
   RIVALS.forEach((rv, i) => {
-    const cx = 42 + i * 32.5;
-    drawPortrait(ctx, rv, cx, 518, 13.5, G.beaten[i] ? 'defeated' : 'idle', t + i);
+    const cy = 104 + i * 58;
+    drawPortrait(ctx, rv, 38, cy, 22, G.beaten[i] ? 'defeated' : 'idle', t + i);
     if (i === G.rivalIdx) {
-      ctx.beginPath(); ctx.arc(cx, 518, 18, 0, Math.PI * 2);
-      ctx.lineWidth = 3; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(38, cy, 27, 0, Math.PI * 2);
+      ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
     }
-    if (G.beaten[i]) text(ctx, '✓', cx + 11, 506, 13, '#7be495');
+    if (G.beaten[i]) {
+      ctx.beginPath(); ctx.arc(56, cy - 18, 10, 0, Math.PI * 2);
+      ctx.fillStyle = '#22b84f'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
+      text(ctx, '✓', 56, cy - 17.5, 12, '#ffffff');
+    }
   });
 }
-// RIGHT: you — combo fire, Lantern Surge meter, power icons, history, medals.
-function drawRightPanel(ctx, G, t) {
-  panel(ctx, 978, 68, 292, 466);
-  ctx.save();
-  rr(ctx, 978, 68, 292, 466, 16); ctx.clip();
-  ctx.fillStyle = '#0e7d63'; ctx.fillRect(978, 68, 292, 34);
-  ctx.restore();
-  textShadow(ctx, '★ YOUR TABLE ★', 1124, 85, 16, '#ffffff');
-  // combo streak, big
-  text(ctx, 'COMBO STREAK', 1124, 122, 14, '#ffd94d');
-  for (let i = 0; i < 5; i++) {
-    const cx = 1036 + i * 44;
-    const lit = i < Math.min(G.combo, 5);
-    if (lit) {
-      const glow = ctx.createRadialGradient(cx, 156, 2, cx, 156, 30);
-      glow.addColorStop(0, 'rgba(255,160,60,0.8)'); glow.addColorStop(1, 'rgba(255,160,60,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, 156, 30, 0, Math.PI * 2); ctx.fill();
-    }
-    drawSuitShape(ctx, 'flame', cx, 156, lit ? 19 : 15, lit ? '#ff7a1f' : 'rgba(255,255,255,0.20)');
-  }
-  textShadow(ctx, G.combo > 1 ? `COMBO x${G.combo}` : 'win tricks to build fire', 1124, 192,
-    G.combo > 1 ? 27 : 15, G.combo > 1 ? '#ffd94d' : '#e8d5ae');
-  // LANTERN SURGE meter (new system): fills on trick wins, arms a bonus strike
-  text(ctx, '🏮 LANTERN SURGE', 1124, 226, 15, '#ffd94d');
-  rr(ctx, 1000, 240, 248, 30, 15);
-  ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fill();
-  ctx.lineWidth = 2.5; ctx.strokeStyle = G.surgeReady ? '#fff3b0' : '#d9a441'; ctx.stroke();
-  const sw = 242 * clamp(G.surge / 100, 0, 1);
-  if (sw > 4) {
-    const sg = ctx.createLinearGradient(1000, 0, 1248, 0);
-    sg.addColorStop(0, '#ff7a1f'); sg.addColorStop(0.6, '#ffb400'); sg.addColorStop(1, '#fff3b0');
-    rr(ctx, 1003, 243, sw, 24, 12); ctx.fillStyle = sg; ctx.fill();
-  }
-  // surge pips
-  for (let i = 1; i < 5; i++) {
-    ctx.fillStyle = 'rgba(90,52,16,0.65)';
-    ctx.fillRect(1000 + i * 49.6 - 1.5, 242, 3, 26);
-  }
-  text(ctx, G.surgeReady ? '⚡ SURGE READY! +8 dmg · +400' : `surge ${Math.floor(G.surge)}% — win tricks to charge`,
-    1124, 288, G.surgeReady ? 14.5 : 13.5, G.surgeReady ? '#fff3b0' : '#e8d5ae');
-  // power-card icon grid 3x2
-  text(ctx, 'POWER CARDS ×12', 1124, 318, 14, '#ffd94d');
+// RIGHT edge strip: the 6 power-card types as icon tiles.
+function drawPowerStrip(ctx, G, t) {
+  text(ctx, 'POWER ×12', 1238, 68, 11, '#ffe3b3');
   POWERS.forEach((p, i) => {
-    const x = 998 + (i % 3) * 86, y = 332 + Math.floor(i / 3) * 62;
-    rr(ctx, x, y, 78, 54, 10);
-    const pg = ctx.createLinearGradient(0, y, 0, y + 54);
+    const x = 1216, y = 80 + i * 64;
+    rr(ctx, x, y, 52, 56, 10);
+    const pg = ctx.createLinearGradient(0, y, 0, y + 56);
     pg.addColorStop(0, p.color); pg.addColorStop(1, '#33104a');
     ctx.fillStyle = pg; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-    text(ctx, p.icon, x + 39, y + 19, 21, '#ffffff');
-    ctx.font = `bold 11px ${FONT}`;
-    const ns = Math.min(11, 11 * 72 / Math.max(1, ctx.measureText(p.name).width));
-    text(ctx, p.name, x + 39, y + 42, ns, '#ffd94d');
+    text(ctx, p.icon, x + 26, y + 20, 21, '#ffffff');
+    ctx.font = `bold 9.5px ${FONT}`;
+    const ns = Math.min(9.5, 9.5 * 48 / Math.max(1, ctx.measureText(p.name).width));
+    text(ctx, p.name, x + 26, y + 43, ns, '#ffd94d');
   });
-  // trick history + counters
-  text(ctx, 'TRICK HISTORY', 1124, 472, 12.5, '#ffd94d');
-  const hist = G.history.slice(-10);
+}
+// Corner badge shell: dark disc, gold ring, label under.
+function badgeDisc(ctx, x, y, r, hot) {
+  const glow = ctx.createRadialGradient(x, y, 4, x, y, r * 1.7);
+  glow.addColorStop(0, hot ? 'rgba(255,180,60,0.45)' : 'rgba(255,196,92,0.30)');
+  glow.addColorStop(1, 'rgba(255,196,92,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, r * 1.7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+  const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 6, x, y, r);
+  g.addColorStop(0, '#7a4514'); g.addColorStop(1, '#3a1e08');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 3.5; ctx.strokeStyle = hot ? '#fff3b0' : '#ffd94d'; ctx.stroke();
+}
+// LEFT badge: combo streak fire, huge. Trick-history pips beneath.
+function drawComboBadge(ctx, G, t) {
+  const x = 152, y = 272, r = 58;
+  badgeDisc(ctx, x, y, r, G.combo > 1);
+  for (let i = 0; i < 5; i++) {
+    const cx = x - 36 + i * 18;
+    const lit = i < Math.min(G.combo, 5);
+    drawSuitShape(ctx, 'flame', cx, y - 26, lit ? 13 : 10,
+      lit ? '#ff7a1f' : 'rgba(255,255,255,0.22)');
+  }
+  textShadow(ctx, G.combo > 0 ? `x${G.combo}` : 'x0', x, y + 12, 44,
+    G.combo > 1 ? '#ffd94d' : '#e8d5ae');
+  text(ctx, 'COMBO', x, y + 40, 14, '#ffe3b3');
+  // trick history pips under the badge
+  const hist = G.history.slice(-8);
   hist.forEach((hst, i) => {
-    const cx = 1012 + i * 25;
-    ctx.beginPath(); ctx.arc(cx, 494, 10.5, 0, Math.PI * 2);
+    const cx = x + 18 + (i - (hist.length - 1) / 2) * 23;
+    ctx.beginPath(); ctx.arc(cx, y + 84, 10.5, 0, Math.PI * 2);
     ctx.fillStyle = hst === 'player' ? '#22b84f' : hst === 'rival' ? '#e03a2f' : '#a98f66';
     ctx.fill();
     ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
-    text(ctx, hst === 'player' ? 'W' : hst === 'rival' ? 'L' : '–', cx, 494.5, 11, '#fff');
+    text(ctx, hst === 'player' ? 'W' : hst === 'rival' ? 'L' : '–', cx, y + 84.5, 11, '#fff');
   });
-  if (!hist.length) text(ctx, 'no tricks yet — play a card!', 1124, 494, 13, '#e8d5ae');
-  text(ctx, `duel ${G.duelNo} · trick ${G.trickNo} · tricks ${G.tricksWon}–${G.tricksLost}`, 1124, 518, 14, '#fff3d6');
+  if (!hist.length) text(ctx, 'win tricks to build fire', x, y + 84, 13.5, '#fff3d6');
+}
+// RIGHT badge: Lantern Surge meter as a charging ring, huge percent.
+function drawSurgeBadge(ctx, G, t) {
+  const x = 1128, y = 272, r = 58;
+  badgeDisc(ctx, x, y, r, G.surgeReady);
+  if (G.surgeReady) { // keep READY readable: dark core inside the bright ring
+    ctx.beginPath(); ctx.arc(x, y, r - 15, 0, Math.PI * 2);
+    ctx.fillStyle = '#3a1e08'; ctx.fill();
+  }
+  // charge ring
+  ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.beginPath(); ctx.arc(x, y, r - 9, 0, Math.PI * 2); ctx.stroke();
+  const frac = clamp(G.surge / 100, 0, 1);
+  if (frac > 0.01) {
+    ctx.strokeStyle = G.surgeReady ? '#ffd94d' : '#ffb400';
+    ctx.beginPath();
+    ctx.arc(x, y, r - 9, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2);
+    ctx.stroke();
+  }
+  drawSuitShape(ctx, 'flame', x, y - 24, 15, '#ff8c42');
+  textShadow(ctx, G.surgeReady ? 'READY!' : `${Math.floor(G.surge)}%`, x, y + 12,
+    G.surgeReady ? 30 : 38, '#ffd94d');
+  text(ctx, '🏮 SURGE', x, y + 40, 14, '#ffe3b3');
+  text(ctx, G.surgeReady ? '⚡ next win: +8 dmg · +400' : 'win tricks to charge',
+    x, y + 84, 13.5, G.surgeReady ? '#fff3b0' : '#fff3d6');
+}
+// BOTTOM plates over the hand fan: your lantern (left), score (right), huge.
+function drawBottomPlates(ctx, G, t) {
+  panel(ctx, 64, 660, 500, 54);
+  text(ctx, 'YOUR LANTERN', 88, 673, 12.5, '#ffe3b3', 'left');
+  drawLanternBar(ctx, 88, 684, 340, 22, G.playerOil / G.playerOilMax, G.playerOil,
+    '#22b84f', t, G.surgeReady);
+  textShadow(ctx, String(Math.max(0, Math.ceil(G.playerOil))), 492, 690, 44, '#ffffff');
+  panel(ctx, 716, 660, 500, 54);
+  text(ctx, 'SCORE', 740, 673, 12.5, '#ffe3b3', 'left');
+  textShadow(ctx, String(G.score), 740, 697, 31, '#ffffff', 'left');
+  text(ctx, `best ${G.best} · medals ${G.medals.filter(Boolean).length}/12`, 1192, 696, 15,
+    '#e8d5ae', 'right');
 }
 function drawCallout(ctx, G, t) {
   if (!G.callout || G.calloutT <= 0) return;
@@ -158,23 +199,23 @@ function drawCallout(ctx, G, t) {
   const pop = 1 + 0.28 * Math.max(0, G.calloutT - 1.35) / 0.25;
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.translate(640, 216); ctx.scale(pop, pop);
-  ctx.font = `bold 44px ${FONT}`;
-  const w = ctx.measureText(G.callout).width + 72;
-  // ribbon banner with side tails
+  ctx.translate(640, 502); ctx.scale(pop, pop);
+  ctx.font = `bold 46px ${FONT}`;
+  const w = ctx.measureText(G.callout).width + 76;
+  // ribbon banner with side tails, across the arena/hand seam
   ctx.fillStyle = '#a82e04';
   for (const sx of [-1, 1]) {
     ctx.beginPath();
-    ctx.moveTo(sx * (w / 2 - 6), -26); ctx.lineTo(sx * (w / 2 + 34), -34);
-    ctx.lineTo(sx * (w / 2 + 22), 0); ctx.lineTo(sx * (w / 2 + 34), 34);
-    ctx.lineTo(sx * (w / 2 - 6), 26); ctx.closePath(); ctx.fill();
+    ctx.moveTo(sx * (w / 2 - 6), -27); ctx.lineTo(sx * (w / 2 + 36), -35);
+    ctx.lineTo(sx * (w / 2 + 23), 0); ctx.lineTo(sx * (w / 2 + 36), 35);
+    ctx.lineTo(sx * (w / 2 - 6), 27); ctx.closePath(); ctx.fill();
   }
-  rr(ctx, -w / 2, -35, w, 70, 18);
-  const g = ctx.createLinearGradient(0, -35, 0, 35);
+  rr(ctx, -w / 2, -36, w, 72, 18);
+  const g = ctx.createLinearGradient(0, -36, 0, 36);
   g.addColorStop(0, '#ff7a1f'); g.addColorStop(1, '#c93a22');
   ctx.fillStyle = g; ctx.fill();
   ctx.lineWidth = 4; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-  textShadow(ctx, G.callout, 0, 2, 44, G.calloutColor || '#ffffff');
+  textShadow(ctx, G.callout, 0, 2, 46, G.calloutColor || '#ffffff');
   ctx.restore();
 }
 function drawParticles(ctx, G) {
