@@ -1,58 +1,90 @@
-// Title, win, loss and tournament-bracket screens.
+// Title, win, loss and tournament-bracket screens. v2: bigger, brighter, bolder.
 'use strict';
 function drawTitle(ctx, G, t) {
   drawTavern(ctx, t);
-  // logo
-  drawSuitShape(ctx, 'flame', 640, 108, 44, '#ff8c42');
-  textShadow(ctx, 'EMBERFALL DUEL', 640, 178, 76, '#ffd94d');
-  textShadow(ctx, '· THE LANTERN TABLE ·', 640, 226, 26, '#ffe3b3');
-  text(ctx, 'Outplay 8 rival keepers. Drain their lanterns. Keep yours burning.', 640, 262, 19, '#fff3d6');
-  // rival ladder portraits
+  // logo with flame crest and ribbon
+  const glow = ctx.createRadialGradient(640, 120, 10, 640, 120, 260);
+  glow.addColorStop(0, 'rgba(255,200,100,0.65)'); glow.addColorStop(1, 'rgba(255,200,100,0)');
+  ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(640, 120, 260, 0, Math.PI * 2); ctx.fill();
+  drawSuitShape(ctx, 'flame', 640, 96, 46, '#ff7a1f');
+  textShadow(ctx, 'EMBERFALL DUEL', 640, 172, 84, '#ffd94d');
+  rr(ctx, 440, 204, 400, 40, 20);
+  ctx.fillStyle = '#c93a22'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  textShadow(ctx, '· THE LANTERN TABLE ·', 640, 225, 25, '#ffffff');
+  textShadow(ctx, 'Outplay 8 rival keepers. Drain their lanterns. Keep yours burning.', 640, 272, 20, '#fff8ea');
+  // rival ladder portraits, big
   RIVALS.forEach((r, i) => {
-    const x = 196 + i * 127, y = 356;
-    drawPortrait(ctx, r, x, y, 52, G.beaten[i] ? 'defeated' : 'idle', t + i);
-    text(ctx, r.name.split(' ').slice(-1)[0], x, y + 76, 15, '#ffe3b3');
-    if (G.beaten[i]) text(ctx, '✓ BEATEN', x, y + 96, 12, '#7be495');
+    const x = 190 + i * 129, y = 362;
+    drawPortrait(ctx, r, x, y, 56, G.beaten[i] ? 'defeated' : 'idle', t + i);
+    text(ctx, String(i + 1), x - 44, y - 44, 17, '#ffd94d');
+    textShadow(ctx, r.name.split(' ').slice(-1)[0], x, y + 78, 16, '#fff3d6');
+    if (G.beaten[i]) text(ctx, '✓ BEATEN', x, y + 98, 12.5, '#7be495');
   });
-  // mode buttons
+  // mode buttons (positions kept for input/playtest)
   MODES.forEach((m, i) => {
     drawButton(ctx, G, 'mode:' + m.id, 150 + i * 252, 492, 232, 74, m.name, m.desc);
   });
-  // how to play strip
-  panel(ctx, 150, 584, 980, 108);
-  text(ctx, 'HOW TO PLAY', 640, 606, 16, '#ffd94d');
-  text(ctx, 'Click a card to play it — higher value wins the trick, trump suit beats all. Winning drains the rival lantern;',
-    640, 632, 16.5, '#fff3d6');
-  text(ctx, 'empty it to win the duel. 52 cards: 4 suits × 10 + 12 power cards (REVERSE · STEAL · SHIELD · DOUBLE · PEEK · WILD).',
-    640, 656, 16.5, '#fff3d6');
-  text(ctx, `best score ${G.best}   ·   medals ${G.medals.filter(Boolean).length}/12   ·   M mute`, 640, 680, 14, '#d8c39a');
+  // how to play strip with suit chips
+  panel(ctx, 150, 582, 980, 118);
+  text(ctx, 'HOW TO PLAY', 640, 602, 16, '#ffd94d');
+  SUITS.forEach((s, i) => {
+    const x = 268 + i * 248;
+    rr(ctx, x - 86, 614, 172, 34, 17);
+    ctx.fillStyle = s.dark; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = s.light; ctx.stroke();
+    drawSuitShape(ctx, s.shape, x - 58, 631, 13, '#ffffff');
+    text(ctx, s.name.toUpperCase(), x + 12, 631, 16, '#ffffff');
+  });
+  text(ctx, 'Click a card — higher value wins the trick, trump beats all. 52 cards: 4 suits × 10 + 12 power cards.',
+    640, 662, 16, '#fff3d6');
+  text(ctx, `best score ${G.best}   ·   medals ${G.medals.filter(Boolean).length}/12   ·   M mute`, 640, 684, 13.5, '#e8d5ae');
 }
 function statCell(ctx, x, y, w, label, value) {
-  rr(ctx, x, y, w, 74, 12);
-  ctx.fillStyle = 'rgba(38,20,9,0.9)'; ctx.fill();
-  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(217,164,65,0.8)'; ctx.stroke();
-  textShadow(ctx, value, x + w / 2, y + 26, 30, '#ffd94d');
-  text(ctx, label, x + w / 2, y + 56, 13, '#ffe3b3');
+  rr(ctx, x, y, w, 78, 12);
+  const g = ctx.createLinearGradient(0, y, 0, y + 78);
+  g.addColorStop(0, 'rgba(110,60,18,0.95)'); g.addColorStop(1, 'rgba(70,36,8,0.95)');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  textShadow(ctx, value, x + w / 2, y + 28, 32, '#ffd94d');
+  text(ctx, label, x + w / 2, y + 60, 13, '#ffe3b3');
 }
 function drawEndScreen(ctx, G, t, won) {
   drawTavern(ctx, t);
-  ctx.fillStyle = 'rgba(16,7,2,0.55)'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = won ? 'rgba(80,40,0,0.38)' : 'rgba(20,16,30,0.55)';
+  ctx.fillRect(0, 0, W, H);
   const r = G.rival;
-  textShadow(ctx, won ? '🏮 LANTERN SNUFFED!' : '🕯 YOUR LANTERN DIES…', 640, 92, 58,
-    won ? '#ffd94d' : '#c9b8a3');
-  text(ctx, won ? `${r.name} bows to the new keeper of the table.` : `${r.name} keeps the table tonight.`,
-    640, 140, 20, '#fff3d6');
-  drawPortrait(ctx, r, 640, 268, 92, won ? 'defeated' : 'happy', t);
-  text(ctx, `“${won ? '…well played, keeper.' : r.quote}”`, 640, 392, 18, '#ffe3b3');
+  if (won) {
+    // confetti sparkles
+    for (let i = 0; i < 40; i++) {
+      const cx = (i * 173 + Math.sin(t * 2 + i) * 14) % W;
+      const cy = (i * 97 + t * 46) % 430;
+      ctx.fillStyle = ['#ffd94d', '#ff7a1f', '#22b84f', '#0f8fe0'][i % 4];
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(t * 2 + i);
+      ctx.fillRect(-5, -2.5, 10, 5); ctx.restore();
+    }
+  }
+  textShadow(ctx, won ? '🏮 LANTERN SNUFFED!' : '🕯 YOUR LANTERN DIES…', 640, 88, 62,
+    won ? '#ffd94d' : '#d8c9e8');
+  textShadow(ctx, won ? `${r.name} bows to the new keeper of the table.` : `${r.name} keeps the table tonight.`,
+    640, 138, 21, '#fff8ea');
+  drawPortrait(ctx, r, 640, 266, 98, won ? 'defeated' : 'happy', t);
+  text(ctx, `“${won ? '…well played, keeper.' : r.quote}”`, 640, 394, 18, '#ffe3b3');
   const grade = !won ? '—' : G.playerOil >= 30 ? 'S' : G.playerOil >= 20 ? 'A' : G.playerOil >= 10 ? 'B' : 'C';
   if (won) {
-    ctx.beginPath(); ctx.arc(788, 268, 44, 0, Math.PI * 2);
-    ctx.fillStyle = '#b9770e'; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-    textShadow(ctx, grade, 788, 262, 48, '#ffffff');
-    text(ctx, 'GRADE', 788, 296, 12, '#ffe3b3');
+    // big grade medal with ribbon
+    ctx.fillStyle = '#c93a22';
+    ctx.beginPath(); ctx.moveTo(772, 300); ctx.lineTo(796, 300); ctx.lineTo(788, 356); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(796, 300); ctx.lineTo(820, 300); ctx.lineTo(804, 356); ctx.closePath(); ctx.fill();
+    const mg = ctx.createRadialGradient(780, 248, 6, 796, 264, 52);
+    mg.addColorStop(0, '#ffe89a'); mg.addColorStop(1, '#e08a00');
+    ctx.beginPath(); ctx.arc(796, 264, 48, 0, Math.PI * 2);
+    ctx.fillStyle = mg; ctx.fill();
+    ctx.lineWidth = 4; ctx.strokeStyle = '#fff3b0'; ctx.stroke();
+    textShadow(ctx, grade, 796, 258, 52, '#ffffff');
+    text(ctx, 'GRADE', 796, 292, 12, '#6b4a00');
     for (let i = 0; i < 5; i++)
-      text(ctx, '★', 732 + i * 34, 352, 26, i < (grade === 'S' ? 5 : grade === 'A' ? 4 : grade === 'B' ? 3 : 2) ? '#ffd94d' : 'rgba(255,255,255,0.25)');
+      text(ctx, '★', 736 + i * 36, 352, 28, i < (grade === 'S' ? 5 : grade === 'A' ? 4 : grade === 'B' ? 3 : 2) ? '#ffd94d' : 'rgba(255,255,255,0.28)');
   }
   const stats = [
     ['SCORE', String(G.score)],
@@ -60,28 +92,26 @@ function drawEndScreen(ctx, G, t, won) {
     ['BEST COMBO', 'x' + Math.max(1, G.bestCombo)],
     ['OIL LEFT', String(Math.max(0, Math.round(G.playerOil)))],
   ];
-  stats.forEach(([label, value], i) => statCell(ctx, 280 + i * 188, 428, 172, label, value));
-  // medals row
-  text(ctx, 'MEDALS', 640, 540, 14, '#d9a441');
+  stats.forEach(([label, value], i) => statCell(ctx, 280 + i * 188, 426, 172, label, value));
+  text(ctx, 'MEDALS', 640, 538, 14, '#ffd94d');
   MEDALS.forEach((m, i) => {
     const x = 340 + i * 55;
-    ctx.beginPath(); ctx.arc(x, 572, 19, 0, Math.PI * 2);
-    ctx.fillStyle = G.medals[i] ? '#b9770e' : 'rgba(255,255,255,0.12)'; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = G.medals[i] ? '#ffd94d' : 'rgba(217,164,65,0.4)'; ctx.stroke();
-    text(ctx, G.medals[i] ? '🏅' : '·', x, 573, 17, '#fff');
+    ctx.beginPath(); ctx.arc(x, 570, 20, 0, Math.PI * 2);
+    ctx.fillStyle = G.medals[i] ? '#e08a00' : 'rgba(255,255,255,0.14)'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = G.medals[i] ? '#ffd94d' : 'rgba(255,217,77,0.45)'; ctx.stroke();
+    text(ctx, G.medals[i] ? '🏅' : '·', x, 571, 18, '#fff');
   });
-  text(ctx, `medals ${G.medals.filter(Boolean).length}/12 · best score ${G.best}`, 640, 608, 14, '#d8c39a');
+  text(ctx, `medals ${G.medals.filter(Boolean).length}/12 · best score ${G.best}`, 640, 606, 14, '#e8d5ae');
   if (won && G.hasNext) drawButton(ctx, G, 'next', 400, 636, 220, 58, 'NEXT RIVAL ▶');
   else if (!won) drawButton(ctx, G, 'rematch', 400, 636, 220, 58, 'REMATCH');
   else drawButton(ctx, G, 'again', 400, 636, 220, 58, 'PLAY AGAIN');
-  drawButton(ctx, G, 'menu', 660, 636, 220, 58, 'MENU', null, '#5d4037');
+  drawButton(ctx, G, 'menu', 660, 636, 220, 58, 'MENU', null, '#0e7d63');
 }
 function drawBracket(ctx, G, t) {
   drawTavern(ctx, t);
-  ctx.fillStyle = 'rgba(16,7,2,0.6)'; ctx.fillRect(0, 0, W, H);
-  textShadow(ctx, '🏆 LANTERN TOURNAMENT', 640, 70, 46, '#ffd94d');
-  text(ctx, 'Beat your bracket rival to advance. The Lantern Lord waits in the final.', 640, 112, 18, '#fff3d6');
-  // quarter-final pairs (you vs rivalIdx), semis, final silhouettes
+  ctx.fillStyle = 'rgba(60,30,0,0.42)'; ctx.fillRect(0, 0, W, H);
+  textShadow(ctx, '🏆 LANTERN TOURNAMENT', 640, 68, 50, '#ffd94d');
+  textShadow(ctx, 'Beat your bracket rival to advance. The Lantern Lord waits in the final.', 640, 112, 19, '#fff8ea');
   const rounds = [
     { label: 'QUARTER-FINAL', names: ['YOU', RIVALS[G.rivalIdx].name] },
     { label: 'SEMI-FINAL', names: ['Winner QF', '???'] },
@@ -89,24 +119,27 @@ function drawBracket(ctx, G, t) {
   ];
   rounds.forEach((rd, ri) => {
     const x = 210 + ri * 330;
-    text(ctx, rd.label, x + 120, 168, 17, '#d9a441');
+    rr(ctx, x + 30, 142, 180, 34, 17);
+    ctx.fillStyle = ri === 2 ? '#c93a22' : '#0e7d63'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+    text(ctx, rd.label, x + 120, 159, 16, '#ffffff');
     rd.names.forEach((nm, ni) => {
-      const y = 210 + ni * 190 + ri * 60;
-      panel(ctx, x, y, 240, 130);
-      if (ri === 0 && ni === 1) drawPortrait(ctx, RIVALS[G.rivalIdx], x + 62, y + 65, 46, 'idle', t);
-      else if (ri === 2 && ni === 1) drawPortrait(ctx, RIVALS[7], x + 62, y + 65, 46, 'idle', t);
-      else drawSuitShape(ctx, 'flame', x + 62, y + 65, 30, '#ff8c42');
-      text(ctx, nm, x + 152, y + 52, 19, '#ffd94d');
+      const y = 206 + ni * 196 + ri * 58;
+      panel(ctx, x, y, 240, 136);
+      if (ri === 0 && ni === 1) drawPortrait(ctx, RIVALS[G.rivalIdx], x + 64, y + 68, 50, 'idle', t);
+      else if (ri === 2 && ni === 1) drawPortrait(ctx, RIVALS[7], x + 64, y + 68, 50, 'idle', t);
+      else drawSuitShape(ctx, 'flame', x + 64, y + 68, 32, '#ff8c42');
+      text(ctx, nm, x + 156, y + 54, 19, '#ffd94d');
       text(ctx, ri === 0 && ni === 0 ? 'the challenger' : ri === 0 ? RIVALS[G.rivalIdx].title : 'to be decided',
-        x + 152, y + 80, 13, '#ffe3b3');
-      if (ni === 0) text(ctx, 'VS', x + 120, y + 160, 22, '#ff8c42');
+        x + 156, y + 84, 13, '#ffe3b3');
+      if (ni === 0) textShadow(ctx, 'VS', x + 120, y + 166, 24, '#ff8c42');
     });
     if (ri < 2) {
-      ctx.strokeStyle = 'rgba(255,217,77,0.7)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(x + 240, 380); ctx.lineTo(x + 330, 380); ctx.stroke();
-      text(ctx, '▶', x + 285, 380, 22, '#ffd94d');
+      ctx.strokeStyle = 'rgba(255,217,77,0.85)'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x + 240, 386); ctx.lineTo(x + 330, 386); ctx.stroke();
+      text(ctx, '▶', x + 285, 386, 24, '#ffd94d');
     }
   });
   drawButton(ctx, G, 'start-duel', 500, 622, 280, 62, 'START DUEL ▶');
-  drawButton(ctx, G, 'menu', 60, 622, 160, 62, 'MENU', null, '#5d4037');
+  drawButton(ctx, G, 'menu', 60, 622, 160, 62, 'MENU', null, '#0e7d63');
 }

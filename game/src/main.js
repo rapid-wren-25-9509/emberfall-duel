@@ -1,4 +1,5 @@
 // EMBERFALL DUEL — game state, duel flow, input, animation loop, staged shots.
+// v2 overhaul: huge rival, vertical lantern gauges, glowing arena, Lantern Surge.
 'use strict';
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -15,8 +16,9 @@ const G = {
   playerOil: START_OIL, rivalOil: 30, playerOilMax: START_OIL, rivalOilMax: 30,
   phase: 'await', phaseT: 0, playerCard: null, rivalCard: null,
   combo: 0, bestCombo: 0, tricksWon: 0, tricksLost: 0, history: [], playedHistory: [],
+  surge: 0, surgeReady: false,
   intent: { icon: '?', label: 'watching you' }, rivalMood: 'idle', moodT: 0,
-  callout: '', calloutT: 0, calloutColor: '#ffd94d', calloutQueue: [],
+  callout: '', calloutT: 0, calloutColor: '#ffffff', calloutQueue: [],
   particles: [], flyers: [], peekT: 0, shake: 0, hasNext: false,
   tourneyStage: 0, endlessStreak: 0, hoverCard: -1, time: 0,
 };
@@ -28,12 +30,12 @@ function save() {
   localStorage.setItem('emberfall-medals', JSON.stringify(G.medals));
 }
 function unlockMedal(i) { if (!G.medals[i]) { G.medals[i] = true; save(); } }
-function callout(str, color = '#ffd94d') { G.calloutQueue.push({ str, color }); }
+function callout(str, color = '#ffffff') { G.calloutQueue.push({ str, color }); }
 function burst(x, y, color, n = 26) {
   for (let i = 0; i < n; i++) {
-    const a = rng() * Math.PI * 2, sp = 60 + rng() * 260;
+    const a = rng() * Math.PI * 2, sp = 60 + rng() * 280;
     G.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90,
-      r: 2.5 + rng() * 4, life: 0.9, maxLife: 0.9, color });
+      r: 2.5 + rng() * 4.5, life: 0.95, maxLife: 0.95, color });
   }
 }
 function startMode(mode) {
@@ -56,6 +58,7 @@ function startDuel(keepOil = false) {
   G.rivalOil = G.rival.oil; G.rivalOilMax = G.rival.oil;
   G.trickNo = 1; G.combo = 0; G.bestCombo = 0;
   G.tricksWon = 0; G.tricksLost = 0; G.history = []; G.playedHistory = [];
+  G.surge = 0; G.surgeReady = false;
   G.phase = 'await'; G.playerCard = null; G.rivalCard = null;
   G.rivalMood = 'idle'; G.peekT = 0; G.screen = 'duel';
   G.intent = rivalIntent(G.rivalHand, G.trump, G.rival, rng);
@@ -63,10 +66,11 @@ function startDuel(keepOil = false) {
   AudioSys.deal();
 }
 function handPos(i, n) {
-  const spacing = 112;
+  const spacing = 130;
   const x = 640 + (i - (n - 1) / 2) * spacing;
-  const lift = G.hoverCard === i && G.phase === 'await' ? 26 : 0;
-  return { x, y: 594 - lift, rot: (i - (n - 1) / 2) * 0.045 };
+  const lift = G.hoverCard === i && G.phase === 'await' ? 30 : 0;
+  const arc = Math.abs(i - (n - 1) / 2) * 6;
+  return { x, y: 604 + arc - lift, rot: (i - (n - 1) / 2) * 0.05 };
 }
 function playPlayerCard(i) {
   if (G.phase !== 'await' || i < 0 || i >= G.playerHand.length) return;
@@ -74,51 +78,64 @@ function playPlayerCard(i) {
   G.playerCard = card;
   G.playedHistory.push(card);
   const p = handPos(i, G.playerHand.length + 1);
-  G.flyers.push({ card, x: p.x, y: p.y, tx: 545, ty: 356, t: 0, faceUp: true, w: CARD_W, h: CARD_H, tw: ARENA_W, th: ARENA_H });
+  G.flyers.push({ card, x: p.x, y: p.y, tx: 548, ty: ARENA_Y, t: 0, faceUp: true, w: CARD_W, h: CARD_H, tw: ARENA_W, th: ARENA_H });
   G.phase = 'rivalThink'; G.phaseT = 0.85;
   AudioSys.snap();
-  if (card.kind === 'power') { AudioSys.power(); callout(POWER_BY_ID[card.power].name + '!', '#e8b4ff'); unlockMedal(4); }
+  if (card.kind === 'power') { AudioSys.power(); callout(POWER_BY_ID[card.power].name + '!', '#ffe3ff'); unlockMedal(4); }
   if (card.kind === 'power' && card.power === 'peek') G.peekT = 4;
 }
 function rivalPlay() {
   const i = rivalChoose(G.rivalHand, G.playerCard, G.trump, G.rival, rng);
   const card = G.rivalHand.splice(i, 1)[0];
   G.rivalCard = card;
-  const bx = 640 + (i - 2.5) * 74;
-  G.flyers.push({ card, x: bx, y: 128, tx: 735, ty: 356, t: 0, faceUp: false, flipAt: 0.45, w: 64, h: 90, tw: ARENA_W, th: ARENA_H });
+  const bx = 640 + (i - 2.5) * 88;
+  G.flyers.push({ card, x: bx, y: 130, tx: 732, ty: ARENA_Y, t: 0, faceUp: false, flipAt: 0.45, w: 82, h: 116, tw: ARENA_W, th: ARENA_H });
   G.phase = 'resolve'; G.phaseT = 1.55;
   AudioSys.flip();
-  if (card.kind === 'power' && card.power === 'peek') callout('RIVAL PEEKS!', '#9fd8ff');
+  if (card.kind === 'power' && card.power === 'peek') callout('RIVAL PEEKS!', '#d6f0ff');
 }
 function resolveCurrentTrick() {
   const res = resolveTrick(G.playerCard, G.rivalCard, G.trump);
   G.history.push(res.winner);
-  for (const note of res.notes) if (!['PEEK!', 'RIVAL PEEKS!'].includes(note)) callout(note, '#e8b4ff');
+  for (const note of res.notes) if (!['PEEK!', 'RIVAL PEEKS!'].includes(note)) callout(note, '#ffe3ff');
   if (res.winner === 'player') {
     G.combo++; G.bestCombo = Math.max(G.bestCombo, G.combo);
     G.tricksWon++;
     let dmg = res.damage + Math.max(0, G.combo - 1) * 2;
     const comboHit = detectCombo(G.playedHistory);
-    if (comboHit) { dmg += comboHit.bonus; callout(comboHit.name, '#7be495'); }
+    if (comboHit) { dmg += comboHit.bonus; callout(comboHit.name, '#d2ffd9'); }
+    // LANTERN SURGE: armed meter discharges on a trick win
+    if (G.surgeReady) {
+      dmg += 8; G.score += 400; G.surge = 0; G.surgeReady = false;
+      callout('⚡ SURGE! +400', '#fff3b0');
+      burst(928, 300, '#ffd94d', 44);
+      AudioSys.power();
+    } else {
+      G.surge = Math.min(100, G.surge + 16 + G.combo * 4);
+      if (G.surge >= 100) { G.surgeReady = true; callout('🏮 SURGE READY!', '#fff3b0'); }
+    }
     G.rivalOil -= dmg;
     G.score += dmg * 10 * Math.max(1, G.combo);
-    callout(G.combo > 1 ? `TRICK WON! COMBO x${G.combo}` : 'TRICK WON!', '#ffd94d');
+    callout(G.combo > 1 ? `TRICK WON! COMBO x${G.combo}` : 'TRICK WON!', '#ffffff');
     G.rivalMood = 'hurt'; G.moodT = 1.4;
-    burst(735, 356, '#ffb347', 30);
+    burst(732, ARENA_Y, '#ffb347', 34);
+    burst(640, ARENA_Y - 60, '#ffd94d', 20);
     AudioSys.win(G.combo);
     if (G.combo >= 4) unlockMedal(2);
     if (G.playerCard.kind === 'suit' && G.playerCard.suit === G.trump) unlockMedal(3);
     unlockMedal(0);
   } else if (res.winner === 'rival') {
     G.combo = 0; G.tricksLost++;
+    G.surge = Math.max(0, G.surge - 12);
+    if (G.surge < 100) G.surgeReady = false;
     G.playerOil -= res.damage;
-    callout('TRICK LOST!', '#ff9a8a');
+    callout('TRICK LOST!', '#ffe0d6');
     G.rivalMood = 'happy'; G.moodT = 1.4;
     G.shake = 0.35;
-    burst(545, 356, '#9fd8ff', 20);
+    burst(548, ARENA_Y, '#a5e0ff', 22);
     AudioSys.lose();
   } else {
-    callout('TIED TRICK!', '#ffe3b3');
+    callout('TIED TRICK!', '#fff3d6');
     AudioSys.flip();
   }
   G.best = Math.max(G.best, G.score); save();
@@ -128,7 +145,6 @@ function afterTrick() {
   G.playerCard = null; G.rivalCard = null;
   if (G.rivalOil <= 0) return endDuel(true);
   if (G.playerOil <= 0) return endDuel(false);
-  // draw back up; reshuffle discards when deck runs dry
   while (G.playerHand.length < HAND_SIZE || G.rivalHand.length < HAND_SIZE) {
     if (!G.deck.length) G.deck = buildDeck(rng);
     if (G.playerHand.length < HAND_SIZE) G.playerHand.push(G.deck.pop());
@@ -152,7 +168,7 @@ function endDuel(won) {
     if (G.mode === 'tourney' && G.tourneyStage >= 2) unlockMedal(7);
     if (G.mode === 'endless') { G.endlessStreak++; if (G.endlessStreak >= 3) unlockMedal(8); }
     AudioSys.fanfare();
-    burst(640, 300, '#ffd94d', 70);
+    burst(640, 300, '#ffd94d', 80);
   } else AudioSys.dirge();
   G.best = Math.max(G.best, G.score); save();
   G.hasNext = (G.mode === 'campaign' && G.rivalIdx < 7) ||
@@ -174,43 +190,75 @@ function drawDuel(t) {
   drawTavern(ctx, t);
   drawTopBar(ctx, G);
   drawRivalPanel(ctx, G, t);
-  drawRightPanel(ctx, G);
-  // rival hand backs (or faces while peeked)
+  drawRightPanel(ctx, G, t);
+  // rival hand backs (or faces while peeked), big across the top centre
   const rn = G.rivalHand.length;
   for (let i = 0; i < rn; i++) {
-    const x = 640 + (i - (rn - 1) / 2) * 74, y = 120;
-    if (G.peekT > 0) drawCardFace(ctx, G.rivalHand[i], x, y, 64, 90, { trump: G.rivalHand[i].kind === 'suit' && G.rivalHand[i].suit === G.trump });
-    else drawCardBack(ctx, x, y, 64, 90, (i - (rn - 1) / 2) * 0.05);
+    const x = 640 + (i - (rn - 1) / 2) * 88, y = 130;
+    const rot = (i - (rn - 1) / 2) * 0.055;
+    if (G.peekT > 0) drawCardFace(ctx, G.rivalHand[i], x, y, 82, 116,
+      { rot, trump: G.rivalHand[i].kind === 'suit' && G.rivalHand[i].suit === G.trump });
+    else drawCardBack(ctx, x, y, 82, 116, rot);
   }
-  if (G.peekT > 0) text(ctx, '👁 PEEKED!', 640, 74, 16, '#9fd8ff');
-  // lantern bars
-  drawLanternBar(ctx, 380, 190, 430, G.rivalOil / G.rivalOilMax,
-    `${G.rival.name.split(' ').slice(-1)[0].toUpperCase()} LANTERN  ${Math.max(0, Math.ceil(G.rivalOil))}/${G.rivalOilMax}`, '#e64a1e');
+  if (G.peekT > 0) textShadow(ctx, '👁 PEEKED!', 640, 76, 18, '#d6f0ff');
+  // glowing trick arena circle
+  const ag = ctx.createRadialGradient(640, ARENA_Y, 30, 640, ARENA_Y, 300);
+  ag.addColorStop(0, 'rgba(255,230,160,0.50)');
+  ag.addColorStop(0.7, 'rgba(255,190,90,0.20)');
+  ag.addColorStop(1, 'rgba(255,190,90,0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 300, 196, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
+  ctx.strokeStyle = 'rgba(255,217,77,0.85)';
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 262, 168, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.ellipse(640, ARENA_Y, 244, 154, 0, 0, Math.PI * 2); ctx.stroke();
+  // faint suit watermarks around the arena rim
+  SUITS.forEach((s, i) => {
+    const a = i * Math.PI / 2 + Math.PI / 4 + t * 0.04;
+    ctx.globalAlpha = 0.5;
+    drawSuitShape(ctx, s.shape, 640 + Math.cos(a) * 262, ARENA_Y + Math.sin(a) * 168, 17, s.light);
+    ctx.globalAlpha = 1;
+  });
   // arena slots
-  for (const [x, label] of [[545, 'YOUR CARD'], [735, 'RIVAL CARD']]) {
-    rr(ctx, x - ARENA_W / 2, 356 - ARENA_H / 2, ARENA_W, ARENA_H, 14);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fill();
-    ctx.lineWidth = 2.5; ctx.setLineDash([8, 7]); ctx.strokeStyle = 'rgba(255,217,77,0.55)'; ctx.stroke();
+  for (const x of [548, 732]) {
+    rr(ctx, x - ARENA_W / 2, ARENA_Y - ARENA_H / 2, ARENA_W, ARENA_H, 16);
+    ctx.fillStyle = 'rgba(0,60,45,0.35)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.setLineDash([9, 8]); ctx.strokeStyle = 'rgba(255,243,176,0.8)'; ctx.stroke();
     ctx.setLineDash([]);
   }
-  // VS badge
-  ctx.beginPath(); ctx.arc(640, 356, 30, 0, Math.PI * 2);
-  ctx.fillStyle = '#7b241c'; ctx.fill();
-  ctx.lineWidth = 3.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
-  textShadow(ctx, 'VS', 640, 357, 26, '#ffd94d');
+  // vertical lantern life gauges flanking the arena
+  drawVerticalLantern(ctx, 352, 158, 276, G.rivalOil / G.rivalOilMax, G.rivalOil,
+    'RIVAL LANTERN', '#ff5a1f', t, false);
+  drawVerticalLantern(ctx, 928, 158, 276, G.playerOil / G.playerOilMax, G.playerOil,
+    'YOUR LANTERN', '#22b84f', t, G.surgeReady);
+  // played cards
   const flying = new Set(G.flyers.map(f => f.card));
   if (G.playerCard && !flying.has(G.playerCard))
-    drawCardFace(ctx, G.playerCard, 545, 356, ARENA_W, ARENA_H,
-      { trump: G.playerCard.kind === 'suit' && G.playerCard.suit === G.trump });
+    drawCardFace(ctx, G.playerCard, 548, ARENA_Y, ARENA_W, ARENA_H,
+      { trump: G.playerCard.kind === 'suit' && G.playerCard.suit === G.trump, glow: G.phase === 'resolve' });
   if (G.rivalCard && !flying.has(G.rivalCard))
-    drawCardFace(ctx, G.rivalCard, 735, 356, ARENA_W, ARENA_H,
+    drawCardFace(ctx, G.rivalCard, 732, ARENA_Y, ARENA_W, ARENA_H,
       { trump: G.rivalCard.kind === 'suit' && G.rivalCard.suit === G.trump });
-  // player lantern + prompt
-  drawLanternBar(ctx, 380, 500, 430, G.playerOil / G.playerOilMax,
-    `YOUR LANTERN  ${Math.max(0, Math.ceil(G.playerOil))}/${G.playerOilMax}`, '#2e9e4f');
-  if (G.phase === 'await')
-    textShadow(ctx, '▼ pick a card ▼', 640, 530, 19, '#ffd94d');
-  // player hand fan
+  // VS badge over the clash
+  const vsPulse = 1 + Math.sin(t * 4) * 0.05;
+  ctx.save(); ctx.translate(640, ARENA_Y); ctx.scale(vsPulse, vsPulse);
+  ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2);
+  const vg = ctx.createRadialGradient(-10, -12, 4, 0, 0, 38);
+  vg.addColorStop(0, '#ff7a1f'); vg.addColorStop(1, '#a82e04');
+  ctx.fillStyle = vg; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+  textShadow(ctx, 'VS', 0, 1, 30, '#ffffff');
+  ctx.restore();
+  // prompt / trick chip between arena and hand
+  if (G.phase === 'await') {
+    rr(ctx, 520, 492, 240, 34, 17);
+    ctx.fillStyle = 'rgba(64,32,8,0.9)'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+    text(ctx, `▼ TRICK ${G.trickNo} — pick a card ▼`, 640, 509, 16, '#ffd94d');
+  }
+  // player hand fan, oversized
   const n = G.playerHand.length;
   G.playerHand.forEach((card, i) => {
     const p = handPos(i, n);
@@ -219,11 +267,16 @@ function drawDuel(t) {
       trump: card.kind === 'suit' && card.suit === G.trump,
       dim: G.phase !== 'await',
     });
+    // keyboard slot number
+    ctx.beginPath(); ctx.arc(p.x - CARD_W / 2 + 16, p.y + CARD_H / 2 - 14, 12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(64,32,8,0.9)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#ffd94d'; ctx.stroke();
+    text(ctx, String(i + 1), p.x - CARD_W / 2 + 16, p.y + CARD_H / 2 - 13.5, 13, '#ffd94d');
   });
   // flyers (sliding / flipping cards)
   for (const f of G.flyers) {
     const e = 1 - Math.pow(1 - f.t, 3);
-    const x = lerp(f.x, f.tx, e), y = lerp(f.y, f.ty, e) - Math.sin(e * Math.PI) * 46;
+    const x = lerp(f.x, f.tx, e), y = lerp(f.y, f.ty, e) - Math.sin(e * Math.PI) * 52;
     const w = lerp(f.w, f.tw, e), h = lerp(f.h, f.th, e);
     const faceUp = f.faceUp || f.t >= (f.flipAt || 2);
     const flipSquash = f.flipAt && Math.abs(f.t - f.flipAt) < 0.16
@@ -243,7 +296,6 @@ function frame(ts) {
   lastTs = ts;
   G.time += dt;
   G.buttons = [];
-  // callout queue
   if (G.calloutT > 0) G.calloutT -= dt;
   else if (G.calloutQueue.length) {
     const c = G.calloutQueue.shift();
@@ -330,13 +382,20 @@ addEventListener('keydown', e => {
 // ---------- staged screenshots (?shot=cover|title|power|win) ----------
 function stageShot(name) {
   seed = 987654;
-  if (name === 'title') { G.screen = 'title'; G.beaten = [true, true, false, false, false, false, false, false]; return; }
-  G.mode = 'campaign'; G.modeName = 'CAMPAIGN'; G.rivalIdx = 3; G.duelNo = 4;
-  G.beaten = [true, true, true, false, false, false, false, false];
-  G.medals = MEDALS.map((_, i) => i < 7);
-  startDuel();
-  G.calloutQueue = [];
+  if (name === 'title') {
+    G.screen = 'title';
+    G.beaten = [true, true, true, false, false, false, false, false];
+    G.best = 4120; G.medals = MEDALS.map((_, i) => i < 7);
+    return;
+  }
+  G.mode = 'campaign'; G.modeName = 'CAMPAIGN';
+  G.medals = MEDALS.map((_, i) => i < 9);
   if (name === 'cover') {
+    // peak clash vs the biggest rival: Lord Emberfall, final duel
+    G.rivalIdx = 7; G.duelNo = 8;
+    G.beaten = [true, true, true, true, true, true, true, false];
+    startDuel();
+    G.calloutQueue = [];
     G.trump = 'ember';
     G.playerHand = [
       { kind: 'suit', suit: 'ember', value: 9 }, { kind: 'suit', suit: 'tide', value: 7 },
@@ -344,35 +403,45 @@ function stageShot(name) {
       { kind: 'suit', suit: 'thorn', value: 4 }, { kind: 'power', power: 'wild', value: 5 },
     ];
     G.rivalHand = G.rivalHand.slice(0, 5);
-    G.playerCard = { kind: 'suit', suit: 'ember', value: 8 };
-    G.rivalCard = { kind: 'suit', suit: 'tide', value: 6 };
-    G.combo = 4; G.bestCombo = 4; G.tricksWon = 6; G.tricksLost = 2; G.trickNo = 9;
-    G.history = ['player', 'player', 'rival', 'player', 'player', 'player', 'rival', 'player'];
-    G.playerOil = 31; G.rivalOil = 14; G.score = 2840; G.best = 4120;
+    G.playerCard = { kind: 'suit', suit: 'ember', value: 10 };
+    G.rivalCard = { kind: 'suit', suit: 'star', value: 9 };
+    G.combo = 4; G.bestCombo = 4; G.tricksWon = 7; G.tricksLost = 2; G.trickNo = 10;
+    G.history = ['player', 'player', 'rival', 'player', 'player', 'player', 'rival', 'player', 'player'];
+    G.surge = 86; G.surgeReady = false;
+    G.playerOil = 31; G.rivalOil = 12; G.score = 4860; G.best = 6120;
     G.phase = 'resolve'; G.phaseT = 999;
-    G.callout = 'TRICK WON! COMBO x4'; G.calloutT = 1.35;
+    G.callout = 'TRICK WON! COMBO x4'; G.calloutColor = '#ffffff'; G.calloutT = 1.35;
     G.rivalMood = 'hurt';
-    burst(735, 356, '#ffb347', 34); burst(640, 300, '#ffd94d', 22);
+    burst(732, ARENA_Y, '#ffb347', 38); burst(640, ARENA_Y - 70, '#ffd94d', 26);
   } else if (name === 'power') {
-    G.trump = 'star';
+    G.rivalIdx = 6; G.duelNo = 7;
+    G.beaten = [true, true, true, true, true, true, false, false];
+    startDuel();
+    G.calloutQueue = [];
+    G.trump = 'tide';
     G.playerHand = [
       { kind: 'power', power: 'reverse', value: 5 }, { kind: 'suit', suit: 'tide', value: 2 },
       { kind: 'suit', suit: 'ember', value: 10 }, { kind: 'power', power: 'steal', value: 5 },
       { kind: 'suit', suit: 'star', value: 6 }, { kind: 'suit', suit: 'thorn', value: 8 },
     ];
     G.playerCard = { kind: 'power', power: 'reverse', value: 5 };
-    G.rivalCard = { kind: 'suit', suit: 'star', value: 10 };
-    G.combo = 2; G.tricksWon = 4; G.tricksLost = 3; G.trickNo = 8;
-    G.history = ['rival', 'player', 'player', 'rival', 'player', 'rival', 'player'];
-    G.playerOil = 24; G.rivalOil = 19; G.score = 1730; G.best = 4120;
+    G.rivalCard = { kind: 'suit', suit: 'tide', value: 10 };
+    G.combo = 2; G.tricksWon = 5; G.tricksLost = 3; G.trickNo = 9;
+    G.history = ['rival', 'player', 'player', 'rival', 'player', 'rival', 'player', 'player'];
+    G.surge = 100; G.surgeReady = true;
+    G.playerOil = 26; G.rivalOil = 18; G.score = 3240; G.best = 6120;
     G.phase = 'resolve'; G.phaseT = 999;
-    G.callout = 'REVERSE!'; G.calloutColor = '#e8b4ff'; G.calloutT = 1.35;
-    burst(545, 356, '#c39bd3', 30);
+    G.callout = 'REVERSE!'; G.calloutColor = '#ffe3ff'; G.calloutT = 1.35;
+    burst(548, ARENA_Y, '#e8b4ff', 34);
   } else if (name === 'win') {
-    G.score = 3980; G.best = 4120; G.tricksWon = 9; G.tricksLost = 3;
-    G.bestCombo = 5; G.playerOil = 33; G.rivalOil = 0;
-    G.hasNext = true; G.screen = 'win'; G.rivalMood = 'defeated';
-    burst(640, 280, '#ffd94d', 50);
+    G.rivalIdx = 7; G.duelNo = 8;
+    G.beaten = [true, true, true, true, true, true, true, true];
+    startDuel();
+    G.calloutQueue = [];
+    G.score = 6980; G.best = 6980; G.tricksWon = 10; G.tricksLost = 3;
+    G.bestCombo = 6; G.playerOil = 34; G.rivalOil = 0;
+    G.hasNext = false; G.screen = 'win'; G.rivalMood = 'defeated';
+    burst(640, 280, '#ffd94d', 60);
   }
 }
 const shotParam = new URLSearchParams(location.search).get('shot');

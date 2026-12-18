@@ -1,22 +1,23 @@
 // EMBERFALL DUEL — shared constants: canvas, suits, palette, layout.
+// v2 overhaul: brighter amber/cream/teal festival palette, oversized cards.
 'use strict';
 const W = 1280, H = 720;
-// Four original suits, told apart by colour AND shape.
+// Four original suits, told apart by colour AND shape. Colours pop on cream.
 const SUITS = [
-  { id: 'ember', name: 'Ember', color: '#e64a1e', dark: '#8f2408', light: '#ffb37a', shape: 'flame' },
-  { id: 'tide',  name: 'Tide',  color: '#1478c8', dark: '#0a4476', light: '#9fd8ff', shape: 'wave' },
-  { id: 'thorn', name: 'Thorn', color: '#2e9e4f', dark: '#145c2a', light: '#a8e6b0', shape: 'leaf' },
-  { id: 'star',  name: 'Star',  color: '#d9a012', dark: '#7a5804', light: '#ffe89a', shape: 'spark' },
+  { id: 'ember', name: 'Ember', color: '#ff5a1f', dark: '#a82e04', light: '#ffc49a', shape: 'flame' },
+  { id: 'tide',  name: 'Tide',  color: '#0f8fe0', dark: '#075a92', light: '#a5e0ff', shape: 'wave' },
+  { id: 'thorn', name: 'Thorn', color: '#22b84f', dark: '#0d6e2c', light: '#a9f0ba', shape: 'leaf' },
+  { id: 'star',  name: 'Star',  color: '#ffb400', dark: '#96690a', light: '#ffe79a', shape: 'spark' },
 ];
 const SUIT_BY_ID = Object.fromEntries(SUITS.map(s => [s.id, s]));
 // 6 power-card types, 2 copies each = 12 power cards in the 52-card deck.
 const POWERS = [
-  { id: 'reverse', name: 'REVERSE', icon: '⇅', color: '#8e44ad', text: 'Low card wins' },
-  { id: 'steal',   name: 'STEAL',   icon: '✦', color: '#c0392b', text: 'Snatch the trick' },
-  { id: 'shield',  name: 'SHIELD',  icon: '⛨', color: '#2471a3', text: 'Block all damage' },
-  { id: 'double',  name: 'DOUBLE',  icon: '×2', color: '#b9770e', text: 'Double damage' },
-  { id: 'peek',    name: 'PEEK',    icon: '◉', color: '#117a65', text: 'See rival hand' },
-  { id: 'wild',    name: 'WILD',    icon: '★', color: '#7d3c98', text: 'Trump 10' },
+  { id: 'reverse', name: 'REVERSE', icon: '⇅', color: '#9b3fd4', text: 'Low card wins' },
+  { id: 'steal',   name: 'STEAL',   icon: '✦', color: '#e03a2f', text: 'Snatch the trick' },
+  { id: 'shield',  name: 'SHIELD',  icon: '⛨', color: '#1f7fd0', text: 'Block all damage' },
+  { id: 'double',  name: 'DOUBLE',  icon: '×2', color: '#e08a00', text: 'Double damage' },
+  { id: 'peek',    name: 'PEEK',    icon: '◉', color: '#0da58c', text: 'See rival hand' },
+  { id: 'wild',    name: 'WILD',    icon: '★', color: '#c2189e', text: 'Trump 10' },
 ];
 const POWER_BY_ID = Object.fromEntries(POWERS.map(p => [p.id, p]));
 const MODES = [
@@ -29,8 +30,9 @@ const MEDALS = ['First Flame','Trickster','Combo x4','Trump Tamer','Power Play',
   'Ladder Climber','Bracket Winner','Night Owl','Full Lantern','Comeback','Lantern Lord'];
 const HAND_SIZE = 6;
 const START_OIL = 40;
-const CARD_W = 118, CARD_H = 164;      // player hand cards: LARGE, thumbnail-legible
-const ARENA_W = 150, ARENA_H = 208;    // trick arena cards
+const CARD_W = 140, CARD_H = 196;      // player hand cards: OVERSIZED, thumbnail-legible
+const ARENA_W = 176, ARENA_H = 246;    // trick arena cards: dramatic clash size
+const ARENA_Y = 348;                   // arena centre line
 const FONT = '"Trebuchet MS", "Segoe UI", sans-serif';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -52,7 +54,7 @@ function text(ctx, str, x, y, size, color, align = 'center', weight = 'bold') {
 function textShadow(ctx, str, x, y, size, color, align = 'center') {
   ctx.font = `bold ${size}px ${FONT}`;
   ctx.textAlign = align; ctx.textBaseline = 'middle';
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillStyle = 'rgba(60,25,0,0.55)';
   ctx.fillText(str, x + 3, y + 3);
   ctx.fillStyle = color;
   ctx.fillText(str, x, y);
